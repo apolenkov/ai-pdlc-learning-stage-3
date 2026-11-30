@@ -89,11 +89,6 @@ test("OpenSpec 2.x removed the /opsx Kilo commands", () => {
     false,
     ".kilo/command must stay absent",
   );
-  assert.equal(
-    existsSync(new URL("../.kilo/", import.meta.url)),
-    false,
-    ".kilo must stay absent",
-  );
 });
 
 test("the planning boundary stays enforced in universal skills", async () => {
@@ -142,7 +137,8 @@ test("tracked integration tree is exactly the planning subset", async () => {
 });
 
 test("retired integration layouts do not return", () => {
-  for (const legacy of [".kilo", ".kilo/skills", ".kilocode", ".opencode"]) {
+  // .kilo/ itself may exist locally: .gitignore keeps Kilo worktrees in .kilo/worktrees/.
+  for (const legacy of [".kilo/skills", ".kilocode", ".opencode"]) {
     assert.equal(
       existsSync(new URL(`../${legacy}/`, import.meta.url)),
       false,
