@@ -6,7 +6,6 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const AGENT_SKILLS_URL = new URL("../.agents/skills/", import.meta.url);
-const KILO_COMMANDS_URL = new URL("../.kilo/command/", import.meta.url);
 const REPO_ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 // Planning-only set for the analytical stage: create or continue a Change
@@ -19,7 +18,15 @@ const EXPECTED_SKILLS = [
   "openspec-update-change",
 ];
 
-const EXPECTED_COMMANDS = ["opsx-explore", "opsx-propose", "opsx-update"];
+// OpenSpec 2.2 installs the router skill with every profile; it only picks
+// one of the installed skills.
+const ROUTER_SKILL = "openspec";
+
+const ROUTER_REFERENCES = [
+  "answers.md",
+  "where-things-stand.md",
+  "without-skills.md",
+];
 
 const FORBIDDEN_SKILLS = [
   "openspec-apply-change",
@@ -33,24 +40,8 @@ const FORBIDDEN_SKILLS = [
   "openspec-verify-change",
 ];
 
-const FORBIDDEN_COMMANDS = [
-  "opsx-apply",
-  "opsx-archive",
-  "opsx-bulk-archive",
-  "opsx-continue",
-  "opsx-ff",
-  "opsx-new",
-  "opsx-onboard",
-  "opsx-sync",
-  "opsx-verify",
-];
-
 async function readSkill(dirName: string): Promise<string> {
   return readFile(new URL(`${dirName}/SKILL.md`, AGENT_SKILLS_URL), "utf8");
-}
-
-async function readCommand(name: string): Promise<string> {
-  return readFile(new URL(`${name}.md`, KILO_COMMANDS_URL), "utf8");
 }
 
 test("OpenSpec skills live in the universal .agents/skills location", async () => {
@@ -58,36 +49,54 @@ test("OpenSpec skills live in the universal .agents/skills location", async () =
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  assert.deepEqual(entries, [...EXPECTED_SKILLS].sort());
+  assert.deepEqual(entries, [...EXPECTED_SKILLS, ROUTER_SKILL].sort());
   const target = await readFile(
     new URL(".openspec-target", AGENT_SKILLS_URL),
     "utf8",
   );
-  assert.equal(target.trim(), "agents");
+  assert.deepEqual(
+    target
+      .split(/\r?\n/u)
+      .filter(Boolean)
+      .sort(),
+    ["agents", "kilocode"],
+  );
   for (const dirName of EXPECTED_SKILLS) {
     const files = await readdir(new URL(`${dirName}/`, AGENT_SKILLS_URL));
     assert.deepEqual(files, ["SKILL.md"]);
     const skill = await readSkill(dirName);
     assert.match(skill, new RegExp(`^name: ${dirName}$`, "mu"));
-    assert.match(skill, /^ {2}generatedBy: "\d+\.\d+\.\d+"$/mu);
+    assert.doesNotMatch(skill, /generatedBy:/u);
     assert.match(skill, /^allowed-tools: Bash\(openspec:\*\)$/mu);
   }
+  const routerFiles = (
+    await readdir(new URL(`${ROUTER_SKILL}/`, AGENT_SKILLS_URL))
+  ).sort();
+  assert.deepEqual(routerFiles, ["SKILL.md", "references"]);
+  const referenceFiles = (
+    await readdir(new URL(`${ROUTER_SKILL}/references/`, AGENT_SKILLS_URL))
+  ).sort();
+  assert.deepEqual(referenceFiles, ROUTER_REFERENCES);
+  const router = await readSkill(ROUTER_SKILL);
+  assert.match(router, new RegExp(`^name: ${ROUTER_SKILL}$`, "mu"));
+  assert.match(router, /^allowed-tools: Bash\(openspec:\*\)$/mu);
 });
 
-test("Kilo commands cover exactly the planning opsx workflows", async () => {
-  const entries = (await readdir(KILO_COMMANDS_URL)).sort();
-  assert.deepEqual(
-    entries,
-    EXPECTED_COMMANDS.map((name) => `${name}.md`).sort(),
+test("OpenSpec 2.x removed the /opsx Kilo commands", () => {
+  // The 2.x installer no longer writes /opsx command files for Kilo.
+  assert.equal(
+    existsSync(new URL("../.kilo/command/", import.meta.url)),
+    false,
+    ".kilo/command must stay absent",
   );
-  for (const name of EXPECTED_COMMANDS) {
-    const command = await readCommand(name);
-    assert.ok(command.trim().length > 0, `${name}: empty command`);
-    assert.ok(!command.startsWith("---"), `${name}: no frontmatter expected`);
-  }
+  assert.equal(
+    existsSync(new URL("../.kilo/", import.meta.url)),
+    false,
+    ".kilo must stay absent",
+  );
 });
 
-test("the planning boundary stays enforced in universal skills and Kilo commands", async () => {
+test("the planning boundary stays enforced in universal skills", async () => {
   const propose = await readSkill("openspec-propose");
   assert.match(propose, /^description: Propose a new OpenSpec change/mu);
   assert.match(
@@ -103,32 +112,12 @@ test("the planning boundary stays enforced in universal skills and Kilo commands
   const explore = await readSkill("openspec-explore");
   assert.match(explore, /^description: Enter OpenSpec explore mode/mu);
   assert.match(explore, /NEVER write code or implement features/u);
-
-  const proposeCommand = await readCommand("opsx-propose");
-  assert.match(
-    proposeCommand,
-    /\*\*Planning boundary\*\*: This workflow creates planning artifacts only\./u,
-  );
-  const updateCommand = await readCommand("opsx-update");
-  assert.match(
-    updateCommand,
-    /Revise a change's existing planning artifacts and keep them coherent\. Never edit code\./u,
-  );
-  const exploreCommand = await readCommand("opsx-explore");
-  assert.match(exploreCommand, /Explore mode is for thinking, not implementing\./u);
 });
 
 test("contract workflows do not leak into the planning tree", async () => {
   const skillDirs = (await readdir(AGENT_SKILLS_URL)).sort();
   for (const name of FORBIDDEN_SKILLS) {
     assert.ok(!skillDirs.includes(name), `unexpected skill: ${name}`);
-  }
-  const commandFiles = (await readdir(KILO_COMMANDS_URL)).sort();
-  for (const name of FORBIDDEN_COMMANDS) {
-    assert.ok(
-      !commandFiles.includes(`${name}.md`),
-      `unexpected Kilo command: ${name}`,
-    );
   }
 });
 
@@ -144,13 +133,16 @@ test("tracked integration tree is exactly the planning subset", async () => {
   const expected = [
     ".agents/skills/.openspec-target",
     ...EXPECTED_SKILLS.map((dirName) => `.agents/skills/${dirName}/SKILL.md`),
-    ...EXPECTED_COMMANDS.map((name) => `.kilo/command/${name}.md`),
+    `.agents/skills/${ROUTER_SKILL}/SKILL.md`,
+    ...ROUTER_REFERENCES.map(
+      (file) => `.agents/skills/${ROUTER_SKILL}/references/${file}`,
+    ),
   ].sort();
   assert.deepEqual(tracked, expected);
 });
 
 test("retired integration layouts do not return", () => {
-  for (const legacy of [".kilo/skills", ".kilocode", ".opencode"]) {
+  for (const legacy of [".kilo", ".kilo/skills", ".kilocode", ".opencode"]) {
     assert.equal(
       existsSync(new URL(`../${legacy}/`, import.meta.url)),
       false,
