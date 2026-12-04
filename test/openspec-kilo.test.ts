@@ -18,14 +18,12 @@ const EXPECTED_SKILLS = [
   "openspec-update-change",
 ];
 
-// OpenSpec 2.2 installs the router skill with every profile; it only picks
-// one of the installed skills.
+// The router is part of every non-empty profile and stops at a missing skill.
 const ROUTER_SKILL = "openspec";
 
 const ROUTER_REFERENCES = [
   "answers.md",
   "where-things-stand.md",
-  "without-skills.md",
 ];
 
 const FORBIDDEN_SKILLS = [
@@ -106,7 +104,7 @@ test("the planning boundary stays enforced in universal skills", async () => {
 
   const explore = await readSkill("openspec-explore");
   assert.match(explore, /^description: Enter OpenSpec explore mode/mu);
-  assert.match(explore, /NEVER write code or implement features/u);
+  assert.match(explore, /Never implement code in Explore, even through a lifecycle action\./u);
 });
 
 test("contract workflows do not leak into the planning tree", async () => {
