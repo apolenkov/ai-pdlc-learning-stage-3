@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { describe, it } from "node:test";
+import { describe, it, type TestContext } from "node:test";
 import { Window } from "happy-dom";
 import { mountCalculator } from "../src/calculator-form.ts";
 
@@ -12,10 +12,12 @@ const rubles = new Intl.NumberFormat("ru-RU", {
   maximumFractionDigits: 0
 });
 
-function openCalculator() {
+// Each test closes its window in t.after, so a failed assertion does not leak it.
+function openCalculator(t: TestContext) {
   const window = new Window({
     settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true }
   });
+  t.after(() => window.close());
   window.document.write(page);
   const document = window.document as unknown as Document;
   mountCalculator(document);
@@ -35,6 +37,8 @@ function openCalculator() {
   return {
     document,
     inputs,
+    form,
+    newSubmitEvent: () => new window.Event("submit", { cancelable: true }) as unknown as Event,
     errorSummary: byId("error-summary"),
     fieldError: (id: string) => byId(id).textContent,
     results: () =>
@@ -46,25 +50,23 @@ function openCalculator() {
         inputs[name].value = value;
       }
       form.requestSubmit();
-    },
-    close: () => window.close()
+    }
   };
 }
 
 describe("форма калькулятора на странице index.html", () => {
-  it("сразу показывает расчёт по примеру спецификации", () => {
-    const calculator = openCalculator();
+  it("сразу показывает расчёт по примеру спецификации", (t) => {
+    const calculator = openCalculator(t);
 
     assert.deepEqual(
       calculator.results(),
       [41_738, 10_017_120, 7_017_120].map((value) => rubles.format(value))
     );
     assert.equal(calculator.errorSummary.hidden, true);
-    calculator.close();
   });
 
-  it("пустая ставка даёт ошибку поля, а не расчёт под 0%", () => {
-    const calculator = openCalculator();
+  it("пустая ставка даёт ошибку поля, а не расчёт под 0%", (t) => {
+    const calculator = openCalculator(t);
     calculator.submit({ annualRate: "" });
 
     assert.deepEqual(calculator.results(), ["—", "—", "—"]);
@@ -72,12 +74,15 @@ describe("форма калькулятора на странице index.html",
     assert.equal(calculator.inputs.annualRate.getAttribute("aria-invalid"), "true");
     assert.equal(calculator.inputs.principal.getAttribute("aria-invalid"), "false");
     assert.equal(calculator.errorSummary.hidden, false);
-    assert.equal(calculator.document.activeElement, calculator.errorSummary);
-    calculator.close();
+    // Compare identities: on failure assert.equal would try to print the whole DOM graph.
+    assert.ok(
+      calculator.document.activeElement === calculator.errorSummary,
+      "focus moves to the error summary"
+    );
   });
 
-  it("явно введённый 0% считается без процентов", () => {
-    const calculator = openCalculator();
+  it("явно введённый 0% считается без процентов", (t) => {
+    const calculator = openCalculator(t);
     calculator.submit({ principal: "120000", annualRate: "0", months: "12" });
 
     assert.deepEqual(
@@ -85,20 +90,18 @@ describe("форма калькулятора на странице index.html",
       [10_000, 120_000, 0].map((value) => rubles.format(value))
     );
     assert.equal(calculator.inputs.annualRate.getAttribute("aria-invalid"), "false");
-    calculator.close();
   });
 
-  it("дробный срок отклоняется с сообщением у поля", () => {
-    const calculator = openCalculator();
+  it("дробный срок отклоняется с сообщением у поля", (t) => {
+    const calculator = openCalculator(t);
     calculator.submit({ months: "1.5" });
 
     assert.deepEqual(calculator.results(), ["—", "—", "—"]);
     assert.match(calculator.fieldError("months-error"), /целым числом/);
-    calculator.close();
   });
 
-  it("ошибка очищает все прежние результаты, исправление восстанавливает расчёт", () => {
-    const calculator = openCalculator();
+  it("ошибка очищает все прежние результаты, исправление восстанавливает расчёт", (t) => {
+    const calculator = openCalculator(t);
     calculator.submit({ principal: String(Number.MAX_VALUE) });
 
     assert.deepEqual(calculator.results(), ["—", "—", "—"]);
@@ -111,6 +114,24 @@ describe("форма калькулятора на странице index.html",
     );
     assert.equal(calculator.errorSummary.hidden, true);
     assert.equal(calculator.errorSummary.textContent, "");
-    calculator.close();
+  });
+
+  it("отправка формы не перезагружает страницу", (t) => {
+    const calculator = openCalculator(t);
+    const event = calculator.newSubmitEvent();
+    calculator.form.dispatchEvent(event);
+
+    assert.equal(event.defaultPrevented, true);
+  });
+
+  it("результаты находятся в вежливой live-области", (t) => {
+    const calculator = openCalculator(t);
+    const region = calculator.document
+      .getElementById("monthly-payment")
+      ?.closest('[role="status"]');
+
+    assert.ok(region, "the results are inside a role=status element");
+    assert.equal(region.getAttribute("aria-live"), "polite");
+    assert.ok(region.contains(calculator.document.getElementById("overpayment")));
   });
 });
