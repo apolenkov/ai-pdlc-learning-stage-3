@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -65,6 +66,25 @@ describe("privacy scan", () => {
       ".npmrc": `//registry.npmjs.org/:${"_auth" + "Token"}=\${NPM_TOKEN}`
     });
     assert.deepEqual(findPrivacyIssues(root), []);
+  });
+
+  it("scans the content of the committed .env.example template", async (t) => {
+    const root = await fixture(t, {
+      ".env.example": `TOKEN=${fake("gh" + "p_")}`,
+      "app/.env.example": "TOKEN="
+    });
+    assert.deepEqual(findPrivacyIssues(root), [".env.example: GitHub-токен"]);
+  });
+
+  it("in a Git work tree skips the files that .gitignore keeps out of commits", async (t) => {
+    const root = await fixture(t, {
+      ".gitignore": ".env\n.kilo/worktrees/\n",
+      ".env": "LOCAL=1",
+      ".kilo/worktrees/copy/notes.md": `TOKEN=${fake("gh" + "p_")}`,
+      "deploy/.env.production": "X=1"
+    });
+    execFileSync("git", ["init", "--quiet"], { cwd: root });
+    assert.deepEqual(findPrivacyIssues(root), ["запрещённый файл: deploy/.env.production"]);
   });
 
   it("finds network, storage and resource loading in src", async (t) => {

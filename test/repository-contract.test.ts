@@ -14,7 +14,7 @@ type Workflow = {
   jobs: Record<string, { steps?: Step[] }>;
 };
 
-test("CI runs the pre-push check on pinned actions", async () => {
+test("CI runs the pre-push check and a full-history secret scan on pinned actions", async () => {
   const [workflowText, hook] = await Promise.all([
     read(".github/workflows/ci.yml"),
     read(".githooks/pre-push")
@@ -28,6 +28,14 @@ test("CI runs the pre-push check on pinned actions", async () => {
   assert.ok("pull_request" in workflow.on, "CI must run on every pull request");
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.ok(runs.includes("npm run check"), "CI must run the same npm run check as pre-push");
+  assert.ok(
+    runs.some((run) => /\bgitleaks" git\b/u.test(run)),
+    "CI must scan the Git history for secrets"
+  );
+  assert.ok(
+    steps.some((step) => step.with?.["fetch-depth"] === 0),
+    "the secret scan needs the full history"
+  );
 
   // Every uses: entry, including subpaths and quoted values, is pinned to a full commit SHA.
   const actions = steps.flatMap((step) => (step.uses ? [step.uses] : []));

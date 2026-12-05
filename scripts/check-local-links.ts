@@ -1,17 +1,9 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { dirname, extname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { repositoryFiles, repositoryPath } from "./repository-files.ts";
 
-const ignored = new Set([".git", "dist", "node_modules"]);
 const checkedExtensions = new Set([".html", ".md"]);
-
-function collect(directory: string): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (ignored.has(entry.name)) return [];
-    const absolute = resolve(directory, entry.name);
-    return entry.isDirectory() ? collect(absolute) : [absolute];
-  });
-}
 
 function localTarget(rawTarget: string): string | undefined {
   const target = rawTarget.trim().replace(/^<|>$/g, "");
@@ -44,7 +36,7 @@ function targetExists(candidate: string, allowFolder: boolean): boolean {
 /** Every broken local link as "file → target"; an empty list means all links resolve. */
 export function findBrokenLinks(root: string): string[] {
   const errors: string[] = [];
-  for (const file of collect(root).filter((candidate) =>
+  for (const file of repositoryFiles(root).filter((candidate) =>
     checkedExtensions.has(extname(candidate))
   )) {
     const isMarkdown = extname(file) === ".md";
@@ -68,7 +60,7 @@ export function findBrokenLinks(root: string): string[] {
         isAbsolute(insideRoot) ||
         !targetExists(candidate, isMarkdown)
       ) {
-        errors.push(`${relative(root, file)} → ${rawTarget}`);
+        errors.push(`${repositoryPath(root, file)} → ${rawTarget}`);
       }
     }
   }
