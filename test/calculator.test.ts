@@ -143,9 +143,9 @@ describe("calculateLoan: числовая устойчивость", () => {
   });
 });
 
-describe("calculateLoan: известное поведение до Change limit-credit-amount", () => {
-  // The baseline rounds the payment and multiplies it by the term. The course change adds the
-  // 10 000 – 100 000 000 ₽ range and a last payment that makes the total match.
+describe("calculateLoan: известное поведение baseline с округлённым платежом", () => {
+  // The baseline rounds the payment and multiplies it by the term; the accepted spec does not
+  // define the total. Totals from the unrounded payment are a separate change to the spec.
   const cases: [
     principal: number,
     months: number,

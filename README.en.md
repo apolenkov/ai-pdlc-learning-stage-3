@@ -36,7 +36,7 @@ secrets with gitleaks.
 
 | Path | What it is |
 | --- | --- |
-| [`src/calculator.ts`](src/calculator.ts) | Annuity payment built on `expm1` and `log1p`; one set of input rules for the form and the calculation |
+| [`src/calculator.ts`](src/calculator.ts) | Shared with `ai-pdlc-learning-stage-4-code`. Annuity payment built on `expm1` and `log1p`; one set of input rules for the form and the calculation |
 | [`src/calculator-form.ts`](src/calculator-form.ts) | The form: an empty field is an error, not zero; an error clears the old results and moves focus to the summary |
 | [`test/calculator.test.ts`](test/calculator.test.ts) | Reference payments computed independently and fast-check properties |
 | [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Form tests on the real `index.html` in happy-dom: field errors, focus, live region, no page reload |
@@ -50,13 +50,14 @@ secrets with gitleaks.
 - **Whole rubles in float64.** The spec rounds the payment to a ruble and has no
   kopecks, so every result is a whole ruble. Float64 holds every whole ruble up
   to `Number.MAX_SAFE_INTEGER`; a larger result is rejected with a clear message.
-- **Rounding, kept on purpose.** The total is the rounded payment times the term,
-  so it can differ from the principal by up to half a ruble per month: 100 RUB
-  at 0% for 3 months gives 33 RUB a month, 99 RUB in total and an overpayment
-  of −1 RUB. The accepted spec allows this and the archived design records it.
-  The course change `limit-credit-amount` introduces a balancing last payment
-  through the spec-first route; until then tests pin today's behaviour, so a
-  silent code fix would fail them.
+- **Rounding, kept on purpose.** The payment is rounded to a ruble and the total
+  is that payment times the term, so the total differs from the unrounded one by
+  up to half a ruble per month, and at 0% the overpayment can go negative: 100 RUB
+  for 3 months gives 33 RUB a month, 99 RUB in total and −1 RUB. The accepted spec
+  only defines the payment's rounding, and the archived design records the
+  choice. Totals from the unrounded payment are a separate course change
+  (`add-payment-summary` in step 1), not part of this baseline; tests pin
+  today's behaviour, so changing it means changing the spec first.
 - **No network by construction.** The built page forbids connections through
   its CSP; the privacy scan catches network and storage APIs earlier, in `src/`.
 - **No framework.** One form, three fields and three results; the DOM changes
@@ -81,8 +82,8 @@ The course teaches working with an AI assistant, so some files address one on
 purpose. `AGENTS.md` holds the rules for the learner's assistant on this step;
 `.agents/skills/` holds the OpenSpec skills that `openspec update` generates.
 `REVIEW.md` sets the review rules the author uses across repositories: the
-reviewer is never the author of the change, and work by one AI model is reviewed
-by another. None of these files is product code or a requirement.
+reviewer is never the author of the change and works in a fresh context, by
+another model where possible. None of these files is product code or a requirement.
 
 ## How it was made
 

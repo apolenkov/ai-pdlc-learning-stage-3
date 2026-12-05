@@ -11,7 +11,7 @@ type Step = { uses?: string; run?: string; with?: Record<string, unknown> };
 type Workflow = {
   on: Record<string, unknown>;
   permissions: Record<string, string>;
-  jobs: Record<string, { steps?: Step[] }>;
+  jobs: Record<string, { permissions?: unknown; steps?: Step[] }>;
 };
 
 test("CI runs the pre-push check and a full-history secret scan on pinned actions", async () => {
@@ -28,14 +28,18 @@ test("CI runs the pre-push check and a full-history secret scan on pinned action
   assert.ok("pull_request" in workflow.on, "CI must run on every pull request");
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.ok(runs.includes("npm run check"), "CI must run the same npm run check as pre-push");
-  assert.ok(
-    runs.some((run) => /\bgitleaks" git\b/u.test(run)),
-    "CI must scan the Git history for secrets"
+  // The gitleaks job itself checks out the full history; no job widens the read-only token.
+  const secretScan = Object.values(workflow.jobs).find((job) =>
+    (job.steps ?? []).some((step) => /\bgitleaks" git\b/u.test(step.run ?? ""))
   );
+  assert.ok(secretScan, "CI must scan the Git history for secrets");
   assert.ok(
-    steps.some((step) => step.with?.["fetch-depth"] === 0),
+    (secretScan.steps ?? []).some((step) => step.with?.["fetch-depth"] === 0),
     "the secret scan needs the full history"
   );
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    assert.equal(job.permissions, undefined, `job ${name} must not override permissions`);
+  }
 
   // Every uses: entry, including subpaths and quoted values, is pinned to a full commit SHA.
   const actions = steps.flatMap((step) => (step.uses ? [step.uses] : []));
