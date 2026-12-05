@@ -10,22 +10,33 @@ export interface LoanResult {
   overpayment: number;
 }
 
-function assertValidInput(input: LoanInput): void {
+export type LoanField = keyof LoanInput;
+export type LoanInputErrors = Partial<Record<LoanField, string>>;
+
+/** One rule set for the form and the calculator: an empty or non-numeric field arrives as NaN. */
+export function validateLoanInput(input: LoanInput): LoanInputErrors {
+  const errors: LoanInputErrors = {};
+
   if (!Number.isFinite(input.principal) || input.principal <= 0) {
-    throw new Error("Сумма кредита должна быть больше нуля.");
+    errors.principal = "Сумма кредита должна быть числом больше нуля.";
   }
 
   if (!Number.isFinite(input.annualRate) || input.annualRate < 0) {
-    throw new Error("Ставка не может быть отрицательной.");
+    errors.annualRate = "Ставка должна быть числом и не может быть отрицательной.";
   }
 
   if (!Number.isInteger(input.months) || input.months <= 0) {
-    throw new Error("Срок должен быть целым числом месяцев больше нуля.");
+    errors.months = "Срок должен быть целым числом месяцев больше нуля.";
   }
+
+  return errors;
 }
 
 export function calculateLoan(input: LoanInput): LoanResult {
-  assertValidInput(input);
+  const [firstError] = Object.values(validateLoanInput(input));
+  if (firstError) {
+    throw new Error(firstError);
+  }
 
   const monthlyRate = input.annualRate / 100 / 12;
   const rawPayment =

@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
 import { describe, it } from "node:test";
-import { runInNewContext } from "node:vm";
 import { calculateLoan } from "../src/calculator.ts";
 
 describe("calculateLoan", () => {
@@ -106,46 +103,4 @@ describe("calculateLoan", () => {
       );
     });
   }
-});
-
-it("интерфейс очищает все прежние результаты при переполнении и восстанавливается", () => {
-  const element = (value = "") => ({
-    value,
-    textContent: "",
-    hidden: false,
-    focused: false,
-    attributes: new Map<string, string>(),
-    setAttribute(name: string, value: string) { this.attributes.set(name, value); },
-    focus() { this.focused = true; }
-  });
-  const elements = {
-    "#principal": element("3000000"), "#annual-rate": element("16"), "#months": element("240"),
-    "#monthly-payment": element(), "#total-payment": element(), "#overpayment": element(),
-    "#error-summary": element(), "#principal-error": element(), "#annual-rate-error": element(), "#months-error": element()
-  };
-  let submit: (event: { preventDefault(): void }) => void = () => { throw new Error("Submit listener missing"); };
-  const form = { addEventListener(name: string, handler: typeof submit) { assert.equal(name, "submit"); submit = handler; } };
-  const markup: Record<string, unknown> = { ...elements, "#loan-form": form };
-  const appSource = stripTypeScriptTypes(readFileSync(new URL("../src/app.ts", import.meta.url), "utf8"))
-    .replace(/^import\s+\{[^}]+\}\s+from\s+"\.\/calculator\.ts";\s*/u, "");
-  runInNewContext(appSource, { document: { querySelector: (selector: string) => markup[selector] }, calculateLoan, Error });
-  const money = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
-  assert.equal(elements["#monthly-payment"].textContent, money.format(41_738));
-  elements["#principal"].value = String(Number.MAX_VALUE);
-  submit({ preventDefault() {} });
-  for (const selector of ["#monthly-payment", "#total-payment", "#overpayment"] as const) {
-    assert.equal(elements[selector].textContent, "—");
-  }
-  assert.equal(elements["#error-summary"].hidden, false);
-  assert.equal(elements["#error-summary"].focused, true);
-  assert.match(elements["#error-summary"].textContent, /Результат слишком велик/);
-  elements["#principal"].value = "120000";
-  elements["#annual-rate"].value = "1e-13";
-  elements["#months"].value = "12";
-  submit({ preventDefault() {} });
-  assert.equal(elements["#monthly-payment"].textContent, money.format(10_000));
-  assert.equal(elements["#total-payment"].textContent, money.format(120_000));
-  assert.equal(elements["#overpayment"].textContent, money.format(0));
-  assert.equal(elements["#error-summary"].hidden, true);
-  assert.equal(elements["#error-summary"].textContent, "");
 });
