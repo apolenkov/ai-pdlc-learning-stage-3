@@ -3,6 +3,10 @@ import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { test } from "node:test";
 
+// In a course repository README.md and AGENTS.md are the product: learners follow them step by
+// step. These tests pin the facts the route depends on (branch names, the baseline size, allowed
+// hosts, the planning-only boundary), so an edit that breaks the route fails npm run check.
+// Calculator behaviour is tested separately in test/calculator*.test.ts.
 const root = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFile(resolve(root, path), "utf8");
 

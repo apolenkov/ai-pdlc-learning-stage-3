@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/apolenkov/ai-pdlc-learning-stage-3/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/apolenkov/ai-pdlc-learning-stage-3/actions/workflows/ci.yml)
 
-> **In English.** Step 3 of AI PDLC Learning, a Russian course on spec-driven work with AI: a synthetic loan calculator (TypeScript, Vite, no runtime deps, no network) and its OpenSpec baseline. The learner turns a request into a reviewed OpenSpec change, code untouched. `npm run check`, also in CI: types, unit and DOM tests, links, privacy scan, OpenSpec, build. `npm run dev` serves the app.
+> **In English.** Step 3 of AI PDLC Learning, a Russian course on spec-driven work with AI: a TypeScript loan calculator and its OpenSpec baseline. Overview, design decisions and checks: [README.en.md](README.en.md).
 
 Готовый репозиторий с приложением, baseline spec, обращением, шаблоном intent и разобранным примером для самостоятельного старта шага 3. В маршруте курса это обязательный шаг после шага 2 «Проверяем и согласуем» и перед шагом 4.
 
@@ -170,10 +170,11 @@ git push -u origin course/your_login/stage-3-base
 git push -u origin course/your_login/stage-3-reset-years
 ```
 
-Полный SHA планирования — одобренный коммит рабочей ветки:
+Полный SHA планирования — одобренный коммит рабочей ветки на сервере:
 
 ```bash
-git rev-parse course/your_login/stage-3-reset-years
+git fetch origin
+git rev-parse origin/course/your_login/stage-3-reset-years
 ```
 
 </details>
