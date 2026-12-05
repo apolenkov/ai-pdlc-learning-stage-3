@@ -39,6 +39,8 @@ export function calculateLoan(input: LoanInput): LoanResult {
   }
 
   const monthlyRate = input.annualRate / 100 / 12;
+  // expm1/log1p instead of (1 + r) ** n: for a rate near zero 1 + r rounds to 1 and the naive
+  // formula divides by zero, and on long terms the power overflows before the ratio is taken.
   const rawPayment =
     monthlyRate === 0
       ? input.principal / input.months
@@ -46,15 +48,22 @@ export function calculateLoan(input: LoanInput): LoanResult {
 
   const monthlyPayment = Math.round(rawPayment);
   const totalPayment = monthlyPayment * input.months;
-  if (!Number.isFinite(monthlyPayment) || !Number.isFinite(totalPayment)) {
+  // Above 2^53 a float64 cannot hold every whole ruble, so the spec's rounding rule cannot hold.
+  if (!Number.isSafeInteger(totalPayment)) {
     throw new Error(
-      "Результат слишком велик для расчёта. Уменьшите сумму, ставку или срок кредита."
+      "Результат слишком велик для расчёта до рубля. Уменьшите сумму, ставку или срок кредита."
     );
   }
 
   return {
     monthlyPayment,
     totalPayment,
-    overpayment: totalPayment - input.principal
+    overpayment: wholeRubles(totalPayment - input.principal)
   };
+}
+
+/** Rounds to a whole ruble and never returns -0, which would render as "-0 ₽". */
+function wholeRubles(value: number): number {
+  const rubles = Math.round(value);
+  return rubles === 0 ? 0 : rubles;
 }

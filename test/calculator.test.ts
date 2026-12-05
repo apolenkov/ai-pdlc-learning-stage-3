@@ -1,68 +1,177 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { calculateLoan } from "../src/calculator.ts";
+import fc from "fast-check";
+import { calculateLoan, type LoanInput } from "../src/calculator.ts";
 
-describe("calculateLoan", () => {
-  it("считает аннуитетный платёж и округляет его до рубля", () => {
-    const result = calculateLoan({ principal: 3_000_000, annualRate: 16, months: 240 });
+/** Textbook annuity formula, used only as an oracle on realistic inputs. */
+function naivePayment({ principal, annualRate, months }: LoanInput): number {
+  const r = annualRate / 100 / 12;
+  return r === 0 ? principal / months : (principal * r) / (1 - (1 + r) ** -months);
+}
 
-    assert.equal(result.monthlyPayment, 41_738);
-    assert.equal(result.totalPayment, 10_017_120);
-    assert.equal(result.overpayment, 7_017_120);
+const realisticLoan = fc.record({
+  principal: fc.integer({ min: 1, max: 1_000_000_000 }),
+  // Hundredths of a percent, like the form's rate field.
+  annualRate: fc.integer({ min: 0, max: 10_000 }).map((hundredths) => hundredths / 100),
+  months: fc.integer({ min: 1, max: 600 })
+});
+
+describe("calculateLoan: примеры спецификации", () => {
+  it("3 000 000 ₽, 16 %, 240 месяцев → 41 738 ₽", () => {
+    assert.deepEqual(calculateLoan({ principal: 3_000_000, annualRate: 16, months: 240 }), {
+      monthlyPayment: 41_738,
+      totalPayment: 10_017_120,
+      overpayment: 7_017_120
+    });
   });
 
-  it("обрабатывает нулевую ставку отдельно", () => {
-    const result = calculateLoan({ principal: 120_000, annualRate: 0, months: 12 });
-
-    assert.deepEqual(result, {
+  it("при нулевой ставке сумма делится на срок", () => {
+    assert.deepEqual(calculateLoan({ principal: 120_000, annualRate: 0, months: 12 }), {
       monthlyPayment: 10_000,
       totalPayment: 120_000,
       overpayment: 0
     });
   });
+});
 
-  it("сохраняет платёж при положительной ставке меньше машинной точности единицы", () => {
-    assert.deepEqual(calculateLoan({ principal: 120_000, annualRate: 1e-13, months: 12 }), {
-      monthlyPayment: 10_000,
-      totalPayment: 120_000,
-      overpayment: 0
+describe("calculateLoan: эталоны", () => {
+  // Expected payments were computed independently with 60-digit decimal arithmetic
+  // (Python decimal, the PMT formula), not with this code.
+  const references: [principal: number, annualRate: number, months: number, payment: number][] = [
+    [1_000_000, 12, 12, 88_849],
+    [500_000, 7.5, 60, 10_019],
+    [10_000_000, 9.9, 360, 87_019],
+    [250_000, 24.9, 36, 9_927],
+    [100_000, 0.01, 120, 834],
+    [100_000_000, 30, 1, 102_500_000],
+    [5_000_000, 5.25, 180, 40_194],
+    [10_000, 99.99, 6, 2_185]
+  ];
+
+  for (const [principal, annualRate, months, payment] of references) {
+    it(`${principal} ₽, ${annualRate} %, ${months} мес. → ${payment} ₽`, () => {
+      const result = calculateLoan({ principal, annualRate, months });
+      assert.equal(result.monthlyPayment, payment);
+      assert.equal(result.totalPayment, payment * months);
+      assert.equal(result.overpayment, payment * months - principal);
     });
+  }
+});
+
+describe("calculateLoan: свойства", () => {
+  it("платёж отличается от точного не больше чем на полрубля", () => {
+    fc.assert(
+      fc.property(realisticLoan, (input) => {
+        const exact = naivePayment(input);
+        const { monthlyPayment } = calculateLoan(input);
+        return Math.abs(monthlyPayment - exact) <= 0.5 + exact * 1e-12;
+      })
+    );
   });
 
-  it("не переполняет промежуточную степень при большом сроке", () => {
-    const result = calculateLoan({ principal: 120_000, annualRate: 1200, months: 100_000 });
-    assert.equal(result.monthlyPayment, 120_000);
-    assert.equal(result.totalPayment, 12_000_000_000);
-    assert.equal(result.overpayment, 11_999_880_000);
+  it("платёж не убывает с ростом ставки", () => {
+    fc.assert(
+      fc.property(realisticLoan, fc.integer({ min: 1, max: 1_000 }), (input, extraHundredths) => {
+        const higher = { ...input, annualRate: input.annualRate + extraHundredths / 100 };
+        return calculateLoan(higher).monthlyPayment >= calculateLoan(input).monthlyPayment;
+      })
+    );
   });
 
-  it("считает представимый результат при большой сумме и ставке", () => {
-    const result = calculateLoan({ principal: 1e300, annualRate: 100, months: 600 });
-    assert.ok(Math.abs(result.monthlyPayment / (1e300 / 12) - 1) < 1e-14);
-    assert.ok(Object.values(result).every(Number.isFinite));
-    const highRate = calculateLoan({ principal: 1e-300, annualRate: 1e308, months: 120 });
-    assert.equal(highRate.monthlyPayment, 83_333);
-    assert.equal(highRate.totalPayment, 9_999_960);
+  it("результаты — целые рубли, итог равен платежу за весь срок", () => {
+    fc.assert(
+      fc.property(realisticLoan, (input) => {
+        const result = calculateLoan(input);
+        return (
+          Object.values(result).every(Number.isSafeInteger) &&
+          result.totalPayment === result.monthlyPayment * input.months &&
+          result.overpayment === result.totalPayment - input.principal
+        );
+      })
+    );
   });
 
-  it("допускает максимальную конечную сумму, если итог представим", () => {
-    assert.deepEqual(calculateLoan({ principal: Number.MAX_VALUE, annualRate: 0, months: 1 }), {
-      monthlyPayment: Number.MAX_VALUE,
-      totalPayment: Number.MAX_VALUE,
-      overpayment: 0
+  it("округление сдвигает переплату не больше чем на полрубля за месяц", () => {
+    fc.assert(
+      fc.property(realisticLoan, (input) => calculateLoan(input).overpayment >= -input.months / 2)
+    );
+  });
+
+  it("любой допустимый ввод даёт целые рубли или понятную ошибку, но не NaN и не Infinity", () => {
+    const anyValidLoan = fc.record({
+      principal: fc.double({ min: Number.MIN_VALUE, noNaN: true, noDefaultInfinity: true }),
+      annualRate: fc.double({ min: 0, noNaN: true, noDefaultInfinity: true }),
+      months: fc.integer({ min: 1, max: 1_000_000 })
     });
+    fc.assert(
+      fc.property(anyValidLoan, (input) => {
+        try {
+          return Object.values(calculateLoan(input)).every(Number.isSafeInteger);
+        } catch (error) {
+          return error instanceof Error && /Результат слишком велик/.test(error.message);
+        }
+      })
+    );
+  });
+});
+
+describe("calculateLoan: числовая устойчивость", () => {
+  it("ставка у нуля не превращается в деление на ноль", () => {
+    // 1 + 1e-15 / 12 rounds to 1 in float64; the textbook formula would return Infinity here.
+    assert.equal(naivePayment({ principal: 120_000, annualRate: 1e-13, months: 12 }), Infinity);
+    assert.equal(
+      calculateLoan({ principal: 120_000, annualRate: 1e-13, months: 12 }).monthlyPayment,
+      10_000
+    );
   });
 
-  it("явно отклоняет переполнение платежа или общей суммы", () => {
+  it("принимает итог до Number.MAX_SAFE_INTEGER и отклоняет больший", () => {
+    const limit = Number.MAX_SAFE_INTEGER;
+    assert.equal(calculateLoan({ principal: limit, annualRate: 0, months: 1 }).totalPayment, limit);
     for (const input of [
-      { principal: Number.MAX_VALUE, annualRate: 100, months: 1 },
+      { principal: limit + 1, annualRate: 0, months: 1 },
       { principal: Number.MAX_VALUE, annualRate: 16, months: 240 }
     ]) {
-      assert.throws(() => calculateLoan(input), /Результат слишком велик для расчёта/);
+      assert.throws(() => calculateLoan(input), /Результат слишком велик для расчёта до рубля/);
     }
   });
 
-  it("отклоняет ошибочные значения", () => {
+  it("дробная сумма не даёт «−0 ₽» в переплате", () => {
+    assert.ok(
+      Object.is(calculateLoan({ principal: 0.4, annualRate: 0, months: 1 }).overpayment, 0)
+    );
+  });
+});
+
+describe("calculateLoan: известное поведение до Change limit-credit-amount", () => {
+  // The baseline rounds the payment and multiplies it by the term. The course change adds the
+  // 10 000 – 100 000 000 ₽ range and a last payment that makes the total match.
+  const cases: [
+    principal: number,
+    months: number,
+    payment: number,
+    total: number,
+    overpayment: number
+  ][] = [
+    [10_001, 2, 5_001, 10_002, 1],
+    [100_000, 3, 33_333, 99_999, -1],
+    [1_000, 240, 4, 960, -40],
+    [1, 12, 0, 0, -1]
+  ];
+
+  for (const [principal, months, payment, total, overpayment] of cases) {
+    it(`${principal} ₽, 0 %, ${months} мес. → платёж ${payment} ₽, итог ${total} ₽`, () => {
+      assert.deepEqual(calculateLoan({ principal, annualRate: 0, months }), {
+        monthlyPayment: payment,
+        totalPayment: total,
+        overpayment
+      });
+    });
+  }
+});
+
+describe("calculateLoan: ошибки ввода", () => {
+  it("отклоняет значения вне спецификации", () => {
     assert.throws(() => calculateLoan({ principal: 0, annualRate: 16, months: 12 }), /больше нуля/);
     assert.throws(
       () => calculateLoan({ principal: 100_000, annualRate: -1, months: 12 }),

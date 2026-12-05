@@ -12,7 +12,6 @@ const rubles = new Intl.NumberFormat("ru-RU", {
   maximumFractionDigits: 0
 });
 
-// Each test closes its window in t.after, so a failed assertion does not leak it.
 function openCalculator(t: TestContext) {
   const window = new Window({
     settings: { disableJavaScriptFileLoading: true, disableCSSFileLoading: true }
@@ -28,6 +27,11 @@ function openCalculator(t: TestContext) {
     return element as T;
   };
   const form = byId<HTMLFormElement>("loan-form");
+  // Registered after mountCalculator, so it sees whether the app cancelled the page reload.
+  let lastSubmitPrevented: boolean | undefined;
+  form.addEventListener("submit", (event) => {
+    lastSubmitPrevented = event.defaultPrevented;
+  });
   const inputs = {
     principal: byId<HTMLInputElement>("principal"),
     annualRate: byId<HTMLInputElement>("annual-rate"),
@@ -37,8 +41,6 @@ function openCalculator(t: TestContext) {
   return {
     document,
     inputs,
-    form,
-    newSubmitEvent: () => new window.Event("submit", { cancelable: true }) as unknown as Event,
     errorSummary: byId("error-summary"),
     fieldError: (id: string) => byId(id).textContent,
     results: () =>
@@ -50,7 +52,8 @@ function openCalculator(t: TestContext) {
         inputs[name].value = value;
       }
       form.requestSubmit();
-    }
+    },
+    submitPrevented: () => lastSubmitPrevented
   };
 }
 
@@ -74,11 +77,12 @@ describe("форма калькулятора на странице index.html",
     assert.equal(calculator.inputs.annualRate.getAttribute("aria-invalid"), "true");
     assert.equal(calculator.inputs.principal.getAttribute("aria-invalid"), "false");
     assert.equal(calculator.errorSummary.hidden, false);
-    // Compare identities: on failure assert.equal would try to print the whole DOM graph.
+    // assert.equal would print the whole happy-dom tree on failure; compare identity instead.
     assert.ok(
       calculator.document.activeElement === calculator.errorSummary,
-      "focus moves to the error summary"
+      "focus must move to the error summary"
     );
+    assert.equal(calculator.submitPrevented(), true);
   });
 
   it("явно введённый 0% считается без процентов", (t) => {
@@ -90,6 +94,22 @@ describe("форма калькулятора на странице index.html",
       [10_000, 120_000, 0].map((value) => rubles.format(value))
     );
     assert.equal(calculator.inputs.annualRate.getAttribute("aria-invalid"), "false");
+    assert.equal(calculator.submitPrevented(), true);
+  });
+
+  it("результаты лежат в live-регионе, который объявит их программа чтения с экрана", (t) => {
+    const calculator = openCalculator(t);
+    const region = calculator.document.querySelector(".result");
+
+    assert.ok(region, ".result is missing in index.html");
+    assert.equal(region.getAttribute("role"), "status");
+    assert.equal(region.getAttribute("aria-live"), "polite");
+    for (const id of ["monthly-payment", "total-payment", "overpayment"]) {
+      assert.ok(
+        region.contains(calculator.document.getElementById(id)),
+        `#${id} is outside the live region`
+      );
+    }
   });
 
   it("дробный срок отклоняется с сообщением у поля", (t) => {
@@ -114,24 +134,5 @@ describe("форма калькулятора на странице index.html",
     );
     assert.equal(calculator.errorSummary.hidden, true);
     assert.equal(calculator.errorSummary.textContent, "");
-  });
-
-  it("отправка формы не перезагружает страницу", (t) => {
-    const calculator = openCalculator(t);
-    const event = calculator.newSubmitEvent();
-    calculator.form.dispatchEvent(event);
-
-    assert.equal(event.defaultPrevented, true);
-  });
-
-  it("результаты находятся в вежливой live-области", (t) => {
-    const calculator = openCalculator(t);
-    const region = calculator.document
-      .getElementById("monthly-payment")
-      ?.closest('[role="status"]');
-
-    assert.ok(region, "the results are inside a role=status element");
-    assert.equal(region.getAttribute("aria-live"), "polite");
-    assert.ok(region.contains(calculator.document.getElementById("overpayment")));
   });
 });

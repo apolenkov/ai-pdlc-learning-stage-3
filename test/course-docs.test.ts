@@ -46,9 +46,9 @@ test("late R3 entry preserves the shared request, intent, and personal branch bo
       ...readme.matchAll(
         /(?:\b[a-z][a-z0-9+.-]*:)?\/\/(?:[^@/\s)`'"<>]+@)?([^/:\s)`'"<>]+)(?::\d+)?(\/[^\s)`'"<>]*)?/giu
       )
-    ].map((match) => ({ host: match[1].toLowerCase(), path: match[2] ?? "" })),
+    ].map((match) => ({ host: (match[1] ?? "").toLowerCase(), path: match[2] ?? "" })),
     ...[...readme.matchAll(/\b[\w.-]+@([\w-]+(?:\.[\w-]+)+):(\S*)/gu)].map((match) => ({
-      host: match[1].toLowerCase(),
+      host: (match[1] ?? "").toLowerCase(),
       path: `/${match[2]}`
     }))
   ];
@@ -99,7 +99,7 @@ test("late R3 entry preserves the shared request, intent, and personal branch bo
     /git push -u origin course\/your_login\/stage-3-base/u,
     /git push -u origin course\/your_login\/stage-3-reset-years/u
   ]) {
-    assert.match(terminalBlock[1], command);
+    assert.match(terminalBlock[1] ?? "", command);
   }
   assert.doesNotMatch(readme, /\.kilocode/u);
 });
