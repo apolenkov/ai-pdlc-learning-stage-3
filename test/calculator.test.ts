@@ -97,4 +97,30 @@ describe("calculateLoan", () => {
       );
     });
   }
+
+  it("не даёт отрицательной переплаты, когда платёж округлён вниз", () => {
+    assert.deepEqual(calculateLoan({ principal: 100, annualRate: 0, months: 3 }), {
+      monthlyPayment: 33,
+      totalPayment: 100,
+      overpayment: 0
+    });
+    assert.deepEqual(calculateLoan({ principal: 1_000_000, annualRate: 0, months: 12 }), {
+      monthlyPayment: 83_333,
+      totalPayment: 1_000_000,
+      overpayment: 0
+    });
+  });
+
+  it("общая сумма не меньше суммы кредита на сетке допустимых значений", () => {
+    for (const principal of [1, 100, 99_999, 3_000_000]) {
+      for (const annualRate of [0, 0.01, 1, 16, 99]) {
+        for (const months of [1, 3, 7, 240, 360]) {
+          const result = calculateLoan({ principal, annualRate, months });
+          const label = `${principal} ₽, ${annualRate}%, ${months} мес.`;
+          assert.ok(result.overpayment >= 0, `${label}: переплата ${result.overpayment}`);
+          assert.equal(result.totalPayment, principal + result.overpayment, label);
+        }
+      }
+    }
+  });
 });
