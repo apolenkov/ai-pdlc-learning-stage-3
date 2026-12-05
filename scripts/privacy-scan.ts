@@ -39,7 +39,7 @@ const sourceRules = [
     // CSP does not stop navigation, so leaving the page with data in the URL is caught here.
     label: "найден переход на другой адрес",
     pattern:
-      /\bwindow\.open\s*\(|\blocation\s*(?:\.\s*(?:href|pathname|search|hash|host|hostname|port|protocol)\s*)?=(?!=)|\blocation\s*\.\s*(?:assign|replace)\s*\(/
+      /\bwindow\.open\s*(?:\?\.\s*)?\(|\blocation\s*(?:\.\s*(?:href|pathname|search|hash|host|hostname|port|protocol)\s*)?(?:\+|\|\||&&|\?\?)?=(?![=>])|\blocation\s*\.\s*(?:assign|replace)\s*(?:\?\.\s*)?\(/
   },
   {
     label: "найдена загрузка внешнего ресурса",
@@ -86,7 +86,8 @@ export function findPrivacyIssues(root: string): string[] {
     check(file, content, secretPatterns);
 
     const extension = extname(file);
-    if (name.startsWith("src/") && sourceExtensions.has(extension))
+    // public/ is copied into the build as is, so its scripts follow the same rules as src/.
+    if (/^(?:src|public)\//u.test(name) && sourceExtensions.has(extension))
       check(file, content, sourceRules);
     if (extension === ".html") check(file, content, pageRules);
     if (extension === ".css") check(file, content, styleRules);

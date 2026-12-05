@@ -97,7 +97,7 @@ describe("privacy scan", () => {
     assert.deepEqual(findPrivacyIssues(root), []);
   });
 
-  it("finds network, storage and resource loading in src", async (t) => {
+  it("finds network, storage and resource loading in src and public", async (t) => {
     const root = await fixture(t, {
       "src/a.ts": "await fetch('/x');",
       "src/b.ts": "localStorage.setItem('k', 'v');",
@@ -105,17 +105,23 @@ describe("privacy scan", () => {
       "src/d.ts": "new Image().src = '/pixel';",
       "src/e.ts": "window.open('https://example.org/?amount=' + amount);",
       "src/f.ts": "location.pathname = '/sent/' + amount;",
+      "src/h.ts": "location.href += '?amount=' + amount;",
+      "src/i.ts": "location.assign?.(url);",
+      "public/probe.js": "navigator.sendBeacon('/collect', amount);",
       "src/g.ts":
-        "const here = new URL(location.href); if (location.hash === '#x') here.hash = '';",
+        "const here = new URL(location.href); if (location.hash === '#x') here.hash = ''; items.map(location => location.id);",
       "test/e.ts": "await fetch('/allowed-outside-src');"
     });
     assert.deepEqual(findPrivacyIssues(root).sort(), [
+      "public/probe.js: найден сетевой API",
       "src/a.ts: найден сетевой API",
       "src/b.ts: найдено хранилище браузера",
       "src/c.ts: найдена загрузка внешнего ресурса",
       "src/d.ts: найдена загрузка внешнего ресурса",
       "src/e.ts: найден переход на другой адрес",
-      "src/f.ts: найден переход на другой адрес"
+      "src/f.ts: найден переход на другой адрес",
+      "src/h.ts: найден переход на другой адрес",
+      "src/i.ts: найден переход на другой адрес"
     ]);
   });
 
@@ -148,6 +154,19 @@ describe("local link check", () => {
       "site/index.html": "<p>ok</p>"
     });
     assert.deepEqual(findBrokenLinks(root), []);
+  });
+
+  it("does not let a stray backtick hide a broken link", async (t) => {
+    const root = await fixture(t, {
+      "a.md": "- uses `cmd\n- see [gone](missing-a.md) and `x`",
+      "b.md": "Use ``` here. [gone](missing-b.md)\nand `x`",
+      "c.md": "## Flag `-x\nSee [gone](missing-c.md) for `y`"
+    });
+    assert.deepEqual(findBrokenLinks(root).sort(), [
+      "a.md → missing-a.md",
+      "b.md → missing-b.md",
+      "c.md → missing-c.md"
+    ]);
   });
 
   it("treats any URL scheme and //host as external", async (t) => {
