@@ -1,8 +1,7 @@
 name: CI
 
-# The same gate as the local pre-push hook: types, tests, links, privacy scan,
-# OpenSpec validation and the Vite build. Running it on the server gives every
-# pull request and every main commit a visible result.
+# The same `npm run check` as the pre-push hook: types, unit and DOM tests,
+# local links, privacy scan, OpenSpec validation and the Vite build.
 on:
   push:
     branches: [main]
@@ -13,7 +12,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A newer push to a pull request replaces its older run. Each main commit
+  # gets its own group, so every commit on main keeps its own result.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -27,9 +28,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
       - run: npm run check
