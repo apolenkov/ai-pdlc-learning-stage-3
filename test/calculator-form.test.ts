@@ -112,6 +112,31 @@ describe("форма калькулятора на странице index.html",
     }
   });
 
+  it("недопустимая сумма отклоняется с сообщением у поля", (t) => {
+    const calculator = openCalculator(t);
+    calculator.submit({ principal: "0" });
+
+    assert.deepEqual(calculator.results(), ["—", "—", "—"]);
+    assert.match(
+      calculator.fieldError("principal-error"),
+      /Сумма кредита должна быть числом больше нуля/
+    );
+    assert.equal(calculator.inputs.principal.getAttribute("aria-invalid"), "true");
+  });
+
+  it("каждое поле связано со своим текстом ошибки, сводка объявляется сразу", (t) => {
+    const calculator = openCalculator(t);
+    for (const [name, errorId] of [
+      ["principal", "principal-error"],
+      ["annualRate", "annual-rate-error"],
+      ["months", "months-error"]
+    ] as const) {
+      const describedBy = calculator.inputs[name].getAttribute("aria-describedby") ?? "";
+      assert.ok(describedBy.split(/\s+/u).includes(errorId), `${name} must reference #${errorId}`);
+    }
+    assert.equal(calculator.errorSummary.getAttribute("role"), "alert");
+  });
+
   it("дробный срок отклоняется с сообщением у поля", (t) => {
     const calculator = openCalculator(t);
     calculator.submit({ months: "1.5" });

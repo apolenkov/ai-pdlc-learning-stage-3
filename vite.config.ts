@@ -30,5 +30,7 @@ function contentSecurityPolicyMeta(): Plugin {
 
 export default defineConfig({
   base: "./",
+  // The modulepreload polyfill calls fetch(); the page has one entry chunk and does not need it.
+  build: { modulePreload: { polyfill: false } },
   plugins: [contentSecurityPolicyMeta()]
 });

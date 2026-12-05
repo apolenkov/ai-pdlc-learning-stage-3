@@ -1,35 +1,47 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { readdirSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 
-const buildOutput = new Set([".git", "dist", "node_modules"]);
+const skippedDirectories = new Set([".git", "dist", "node_modules"]);
+
+/**
+ * Git hooks export GIT_DIR and related variables. Without them git finds the repository from the
+ * working directory, so a check run from a hook reads the root it was given and no other.
+ */
+export const gitEnvironment = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_"))
+);
 
 function walk(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (buildOutput.has(entry.name)) return [];
+    if (skippedDirectories.has(entry.name)) return [];
     const absolute = resolve(directory, entry.name);
     return entry.isDirectory() ? walk(absolute) : [absolute];
   });
 }
 
 /**
- * Files a commit could publish: tracked files and new files that .gitignore does not exclude.
- * A local .env or a Kilo worktree stays out. Outside a Git work tree (a test fixture, an
- * unpacked archive) every file except Git data and build output counts.
+ * Files that can reach a commit: tracked plus untracked but not ignored, so local reports such as
+ * coverage/ do not fail the checks. Outside a git checkout (an unpacked archive) every file counts.
  */
-export function repositoryFiles(root: string): string[] {
-  if (!existsSync(join(root, ".git"))) return walk(root);
-  return execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
-    cwd: root,
-    encoding: "utf8"
-  })
-    .split("\0")
-    .filter(Boolean)
-    .map((name) => resolve(root, name))
-    .filter((file) => existsSync(file));
-}
-
-/** A repository path with "/" separators on every platform, as the scan rules expect. */
-export function repositoryPath(root: string, file: string): string {
-  return relative(root, file).split(sep).join("/");
+export function listRepositoryFiles(root: string): string[] {
+  let listed: string;
+  try {
+    listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+      cwd: root,
+      env: gitEnvironment,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"]
+    });
+  } catch {
+    return walk(root);
+  }
+  return (
+    listed
+      .split("\0")
+      .filter(Boolean)
+      .map((name) => resolve(root, name))
+      // The index may still list a path that is now deleted or replaced by a folder.
+      .filter((file) => statSync(file, { throwIfNoEntry: false })?.isFile() === true)
+  );
 }

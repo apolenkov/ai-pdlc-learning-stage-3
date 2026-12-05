@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { extname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { repositoryFiles, repositoryPath } from "./repository-files.ts";
+import { listRepositoryFiles } from "./repository-files.ts";
 
 // A pattern search, not data-flow analysis: an early signal next to the CSP in the built page.
 const sourceExtensions = new Set([".cjs", ".js", ".mjs", ".ts", ".tsx"]);
@@ -36,6 +36,12 @@ const sourceRules = [
       /\b(?:localStorage|sessionStorage|indexedDB)\b|\bcaches\.|\bdocument\.cookie\b|\bcookieStore\b/
   },
   {
+    // CSP does not stop navigation, so leaving the page with data in the URL is caught here.
+    label: "найден переход на другой адрес",
+    pattern:
+      /\bwindow\.open\s*\(|\blocation\s*(?:\.\s*(?:href|pathname|search|hash|host|hostname|port|protocol)\s*)?=(?!=)|\blocation\s*\.\s*(?:assign|replace)\s*\(/
+  },
+  {
     label: "найдена загрузка внешнего ресурса",
     pattern: /\bimport\s*\(|\bnew\s+(?:Image|Worker|SharedWorker)\b/
   }
@@ -62,18 +68,17 @@ const styleRules = [
 export function findPrivacyIssues(root: string): string[] {
   const errors: string[] = [];
   const report = (file: string, label: string) =>
-    errors.push(`${repositoryPath(root, file)}: ${label}`);
+    errors.push(`${relative(root, file).split(sep).join("/")}: ${label}`);
   const check = (file: string, content: string, rules: { label: string; pattern: RegExp }[]) => {
     for (const { label, pattern } of rules) {
       if (pattern.test(content)) report(file, label);
     }
   };
 
-  for (const file of repositoryFiles(root)) {
-    const name = repositoryPath(root, file);
-    // .env.example is the committed template: its name is allowed, its content is still scanned.
-    const envTemplate = name === ".env.example" || name.endsWith("/.env.example");
-    if (!envTemplate && forbiddenFiles.some((pattern) => pattern.test(name))) {
+  for (const file of listRepositoryFiles(root)) {
+    const name = relative(root, file).split(sep).join("/");
+    // .env.example is allowed as a file, but its contents are still scanned for secrets.
+    if (name !== ".env.example" && forbiddenFiles.some((pattern) => pattern.test(name))) {
       errors.push(`запрещённый файл: ${name}`);
     }
     // Binary files are read as text too: a secret pasted into any file must not slip through.

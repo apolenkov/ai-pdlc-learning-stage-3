@@ -25,4 +25,15 @@ test("the built page forbids network requests through its CSP", async () => {
     html.indexOf("Content-Security-Policy") < html.search(/<script|<link rel="stylesheet"/u)
   );
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/u, "no inline scripts in the built page");
+
+  // Every shipped script, bundled or copied from public/, must stay free of network APIs.
+  for (const output of outputs) {
+    if (!/\.m?js$/u.test(output.fileName)) continue;
+    const code = output.type === "chunk" ? output.code : String(output.source);
+    assert.doesNotMatch(
+      code,
+      /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/u,
+      output.fileName
+    );
+  }
 });

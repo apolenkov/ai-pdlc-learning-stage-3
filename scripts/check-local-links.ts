@@ -1,17 +1,14 @@
 import { readFileSync, statSync } from "node:fs";
-import { dirname, extname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { repositoryFiles, repositoryPath } from "./repository-files.ts";
+import { listRepositoryFiles } from "./repository-files.ts";
 
 const checkedExtensions = new Set([".html", ".md"]);
 
 function localTarget(rawTarget: string): string | undefined {
   const target = rawTarget.trim().replace(/^<|>$/g, "");
-  if (
-    target === "" ||
-    target.startsWith("#") ||
-    /^(?:https?|mailto|data|javascript):/.test(target)
-  ) {
+  // Any URL scheme (https:, mailto:, tel:, ...) or a protocol-relative //host is not a local file.
+  if (target === "" || target.startsWith("#") || /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu.test(target)) {
     return undefined;
   }
   return target.split(/[?#]/, 1)[0];
@@ -36,13 +33,19 @@ function targetExists(candidate: string, allowFolder: boolean): boolean {
 /** Every broken local link as "file → target"; an empty list means all links resolve. */
 export function findBrokenLinks(root: string): string[] {
   const errors: string[] = [];
-  for (const file of repositoryFiles(root).filter((candidate) =>
+  for (const file of listRepositoryFiles(root).filter((candidate) =>
     checkedExtensions.has(extname(candidate))
   )) {
     const isMarkdown = extname(file) === ".md";
     const source = readFileSync(file, "utf8");
-    // Shell snippets in fenced blocks are examples, not links.
-    const content = isMarkdown ? source.replace(/^```[^\n]*\n[\s\S]*?^```/gmu, "") : source;
+    // Code is an example, not a link: fenced blocks (``` or ~~~, the closing fence may be longer)
+    // and inline spans with any number of backticks. Indented code blocks are not stripped; a link
+    // example there fails the check, so put examples in a fenced block.
+    const content = isMarkdown
+      ? source
+          .replace(/^[ \t]*((`|~)\2{2,})[^\n]*\n[\s\S]*?^[ \t]*\1\2*[ \t]*$/gmu, "")
+          .replace(/(`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?[^`]\1(?!`)/gu, "")
+      : source;
     const targets = [
       ...content.matchAll(/\[[^\]]*\]\(([^)]+)\)/g),
       ...content.matchAll(/(?:href|src)=["']([^"']+)["']/g)
@@ -60,7 +63,7 @@ export function findBrokenLinks(root: string): string[] {
         isAbsolute(insideRoot) ||
         !targetExists(candidate, isMarkdown)
       ) {
-        errors.push(`${repositoryPath(root, file)} → ${rawTarget}`);
+        errors.push(`${relative(root, file).split(sep).join("/")} → ${rawTarget}`);
       }
     }
   }
