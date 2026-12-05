@@ -63,10 +63,7 @@ describe("calculateLoan", () => {
   });
 
   it("отклоняет ошибочные значения", () => {
-    assert.throws(
-      () => calculateLoan({ principal: 0, annualRate: 16, months: 12 }),
-      /больше нуля/
-    );
+    assert.throws(() => calculateLoan({ principal: 0, annualRate: 16, months: 12 }), /больше нуля/);
     assert.throws(
       () => calculateLoan({ principal: 100_000, annualRate: -1, months: 12 }),
       /не может быть отрицательной/
@@ -79,10 +76,7 @@ describe("calculateLoan", () => {
 
   for (const principal of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
     it(`отклоняет недопустимую сумму ${principal}`, () => {
-      assert.throws(
-        () => calculateLoan({ principal, annualRate: 16, months: 12 }),
-        /больше нуля/
-      );
+      assert.throws(() => calculateLoan({ principal, annualRate: 16, months: 12 }), /больше нуля/);
     });
   }
 

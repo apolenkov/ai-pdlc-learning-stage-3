@@ -12,19 +12,12 @@ const REPO_ROOT = fileURLToPath(new URL("../", import.meta.url));
 // (propose), think through open branches (explore), and revise existing
 // artifacts after review feedback (update). Apply/archive/sync stay out of
 // the learner path on this stage.
-const EXPECTED_SKILLS = [
-  "openspec-explore",
-  "openspec-propose",
-  "openspec-update-change",
-];
+const EXPECTED_SKILLS = ["openspec-explore", "openspec-propose", "openspec-update-change"];
 
 // The router is part of every non-empty profile and stops at a missing skill.
 const ROUTER_SKILL = "openspec";
 
-const ROUTER_REFERENCES = [
-  "answers.md",
-  "where-things-stand.md",
-];
+const ROUTER_REFERENCES = ["answers.md", "where-things-stand.md"];
 
 const FORBIDDEN_SKILLS = [
   "openspec-apply-change",
@@ -35,7 +28,7 @@ const FORBIDDEN_SKILLS = [
   "openspec-new-change",
   "openspec-onboard",
   "openspec-sync-specs",
-  "openspec-verify-change",
+  "openspec-verify-change"
 ];
 
 async function readSkill(dirName: string): Promise<string> {
@@ -48,17 +41,8 @@ test("OpenSpec skills live in the universal .agents/skills location", async () =
     .map((entry) => entry.name)
     .sort();
   assert.deepEqual(entries, [...EXPECTED_SKILLS, ROUTER_SKILL].sort());
-  const target = await readFile(
-    new URL(".openspec-target", AGENT_SKILLS_URL),
-    "utf8",
-  );
-  assert.deepEqual(
-    target
-      .split(/\r?\n/u)
-      .filter(Boolean)
-      .sort(),
-    ["agents", "kilocode"],
-  );
+  const target = await readFile(new URL(".openspec-target", AGENT_SKILLS_URL), "utf8");
+  assert.deepEqual(target.split(/\r?\n/u).filter(Boolean).sort(), ["agents", "kilocode"]);
   for (const dirName of EXPECTED_SKILLS) {
     const files = await readdir(new URL(`${dirName}/`, AGENT_SKILLS_URL));
     assert.deepEqual(files, ["SKILL.md"]);
@@ -67,9 +51,7 @@ test("OpenSpec skills live in the universal .agents/skills location", async () =
     assert.doesNotMatch(skill, /generatedBy:/u);
     assert.match(skill, /^allowed-tools: Bash\(openspec:\*\)$/mu);
   }
-  const routerFiles = (
-    await readdir(new URL(`${ROUTER_SKILL}/`, AGENT_SKILLS_URL))
-  ).sort();
+  const routerFiles = (await readdir(new URL(`${ROUTER_SKILL}/`, AGENT_SKILLS_URL))).sort();
   assert.deepEqual(routerFiles, ["SKILL.md", "references"]);
   const referenceFiles = (
     await readdir(new URL(`${ROUTER_SKILL}/references/`, AGENT_SKILLS_URL))
@@ -85,7 +67,7 @@ test("OpenSpec 2.x removed the /opsx Kilo commands", () => {
   assert.equal(
     existsSync(new URL("../.kilo/command/", import.meta.url)),
     false,
-    ".kilo/command must stay absent",
+    ".kilo/command must stay absent"
   );
 });
 
@@ -94,7 +76,7 @@ test("the planning boundary stays enforced in universal skills", async () => {
   assert.match(propose, /^description: Propose a new OpenSpec change/mu);
   assert.match(
     propose,
-    /\*\*Planning boundary\*\*: This workflow creates planning artifacts only\./u,
+    /\*\*Planning boundary\*\*: This workflow creates planning artifacts only\./u
   );
   assert.match(propose, /Do not edit project code\./u);
 
@@ -118,7 +100,7 @@ test("tracked integration tree is exactly the planning subset", async () => {
   const tracked = execFileSync(
     "git",
     ["ls-files", "-z", "--", ".agents", ".kilo", ".kilocode", ".opencode"],
-    { cwd: REPO_ROOT, encoding: "utf8" },
+    { cwd: REPO_ROOT, encoding: "utf8" }
   )
     .split("\0")
     .filter(Boolean)
@@ -127,9 +109,7 @@ test("tracked integration tree is exactly the planning subset", async () => {
     ".agents/skills/.openspec-target",
     ...EXPECTED_SKILLS.map((dirName) => `.agents/skills/${dirName}/SKILL.md`),
     `.agents/skills/${ROUTER_SKILL}/SKILL.md`,
-    ...ROUTER_REFERENCES.map(
-      (file) => `.agents/skills/${ROUTER_SKILL}/references/${file}`,
-    ),
+    ...ROUTER_REFERENCES.map((file) => `.agents/skills/${ROUTER_SKILL}/references/${file}`)
   ].sort();
   assert.deepEqual(tracked, expected);
 });
@@ -140,7 +120,7 @@ test("retired integration layouts do not return", () => {
     assert.equal(
       existsSync(new URL(`../${legacy}/`, import.meta.url)),
       false,
-      `${legacy} must stay absent`,
+      `${legacy} must stay absent`
     );
   }
 });

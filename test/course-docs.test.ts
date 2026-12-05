@@ -21,43 +21,48 @@ test("late R3 entry preserves the shared request, intent, and personal branch bo
   assert.match(readme, /GitHub: откройте.*\*\*Fork\*\*.*\*\*Create fork\*\*/su);
   assert.match(
     readme,
-    /GitLab: \*\*New project\*\*.*\*\*Import project\*\*.*\*\*Repository by URL\*\*.*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-3\.git.*\*\*Create project\*\*/su,
+    /GitLab: \*\*New project\*\*.*\*\*Import project\*\*.*\*\*Repository by URL\*\*.*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-3\.git.*\*\*Create project\*\*/su
   );
   assert.ok(readme.indexOf("Create project") < readme.indexOf("Git: Clone Repository"));
   assert.doesNotMatch(readme, /Fork\*\* в интерфейсе GitLab/u);
   assert.doesNotMatch(readme, /корпоративн/u);
   // design.md — по четырём признакам, в упражнении не нужен.
   assert.match(readme, /четыре признака для `design\.md`/u);
-  assert.match(readme, /ни один не затронут, поэтому `design\.md` не нужен; причину запишите в `proposal\.md`/u);
+  assert.match(
+    readme,
+    /ни один не затронут, поэтому `design\.md` не нужен; причину запишите в `proposal\.md`/u
+  );
   assert.doesNotMatch(readme, /Нужны `proposal\.md`, delta spec, `design\.md`/u);
   assert.match(
     readme,
-    /git clone https:\/\/github\.com\/your_login\/ai-pdlc-learning-stage-3\.git/u,
+    /git clone https:\/\/github\.com\/your_login\/ai-pdlc-learning-stage-3\.git/u
   );
   assert.match(readme, /`origin`.*ваш fork/su);
   assert.match(readme, /git push -u origin course\/your_login\/stage-3-base/u);
   assert.match(readme, /git push -u origin course\/your_login\/stage-3-reset-years/u);
   // Any scheme, scheme-relative or scp-style address must lead to a public course host and owner.
   const readmeAddresses = [
-    ...[...readme.matchAll(/(?:\b[a-z][a-z0-9+.-]*:)?\/\/(?:[^@/\s)`'"<>]+@)?([^/:\s)`'"<>]+)(?::\d+)?(\/[^\s)`'"<>]*)?/giu)].map(
-      (match) => ({ host: match[1].toLowerCase(), path: match[2] ?? '' }),
-    ),
+    ...[
+      ...readme.matchAll(
+        /(?:\b[a-z][a-z0-9+.-]*:)?\/\/(?:[^@/\s)`'"<>]+@)?([^/:\s)`'"<>]+)(?::\d+)?(\/[^\s)`'"<>]*)?/giu
+      )
+    ].map((match) => ({ host: match[1].toLowerCase(), path: match[2] ?? "" })),
     ...[...readme.matchAll(/\b[\w.-]+@([\w-]+(?:\.[\w-]+)+):(\S*)/gu)].map((match) => ({
       host: match[1].toLowerCase(),
-      path: `/${match[2]}`,
-    })),
+      path: `/${match[2]}`
+    }))
   ];
-  const publicGitHubOwners = ['apolenkov', 'your_login', 'Fission-AI'];
+  const publicGitHubOwners = ["apolenkov", "your_login", "Fission-AI"];
   assert.deepEqual(
     readmeAddresses
       .filter(({ host, path }) =>
-        host === 'github.com'
-          ? !publicGitHubOwners.includes(path.split('/')[1] ?? '')
-          : host !== 'apolenkov.github.io',
+        host === "github.com"
+          ? !publicGitHubOwners.includes(path.split("/")[1] ?? "")
+          : host !== "apolenkov.github.io"
       )
       .map(({ host, path }) => `${host}${path}`),
     [],
-    'README links only to the public course hosts and owners, never to a corporate one',
+    "README links only to the public course hosts and owners, never to a corporate one"
   );
   assert.doesNotMatch(readme, /git remote add/u);
   assert.match(readme, /course\/your_login\/stage-3-base/u);
@@ -73,20 +78,26 @@ test("late R3 entry preserves the shared request, intent, and personal branch bo
   assert.match(readme, /Source Control/u);
   assert.match(readme, /Publish Branch/u);
   assert.ok(
-    readme.indexOf("Git: Clone") < readme.indexOf("git clone https://github.com/your_login/"),
+    readme.indexOf("Git: Clone") < readme.indexOf("git clone https://github.com/your_login/")
   );
   const terminalBlock =
     /<details><summary>Развернуть точные команды<\/summary>([\s\S]*?)<\/details>/u.exec(readme);
   assert.ok(terminalBlock);
   // Команды commit и push стоят в основном тексте рядом с действиями VS Code, а не только в свёрнутом блоке.
   const mainText = readme.slice(0, terminalBlock.index);
-  assert.match(mainText, /\*\*Commit\*\* \(`git commit -m "docs: propose reset and year-based term"`\)/u);
-  assert.match(mainText, /\*\*Publish Branch\*\*.*`git push -u origin course\/your_login\/stage-3-base`/u);
+  assert.match(
+    mainText,
+    /\*\*Commit\*\* \(`git commit -m "docs: propose reset and year-based term"`\)/u
+  );
+  assert.match(
+    mainText,
+    /\*\*Publish Branch\*\*.*`git push -u origin course\/your_login\/stage-3-base`/u
+  );
   assert.match(mainText, /`git push -u origin course\/your_login\/stage-3-reset-years`/u);
   for (const command of [
     /git clone https:\/\/github\.com\/your_login\/ai-pdlc-learning-stage-3\.git/u,
     /git push -u origin course\/your_login\/stage-3-base/u,
-    /git push -u origin course\/your_login\/stage-3-reset-years/u,
+    /git push -u origin course\/your_login\/stage-3-reset-years/u
   ]) {
     assert.match(terminalBlock[1], command);
   }
@@ -103,7 +114,7 @@ test("the cumulative contract maps current and pending behavior without claiming
   const [config, traceability, transfer] = await Promise.all([
     read("openspec/config.yaml"),
     read("docs/templates/requirements-traceability.md"),
-    read("docs/templates/stage-2-transfer.md"),
+    read("docs/templates/stage-2-transfer.md")
   ]);
   const storeOnly = /^store:\s*sdd-credit-calculator-product-meta\s*$/mu.test(config);
   if (storeOnly) {
@@ -129,10 +140,7 @@ test("the cumulative contract maps current and pending behavior without claiming
   assert.match(transfer, /Исходный путь: `specification\.md`/u);
   assert.match(transfer, /точную фиксацию.*полный SHA/su);
   assert.match(transfer, /организатор/u);
-  assert.doesNotMatch(
-    transfer,
-    /Этот шаблон нужен только для основного непрерывного маршрута/u,
-  );
+  assert.doesNotMatch(transfer, /Этот шаблон нужен только для основного непрерывного маршрута/u);
   assert.doesNotMatch(traceability, /репозиторий и полный SHA baseline/u);
   assert.match(traceability, /организатор/u);
   assert.match(traceability, /Main specs: `<ACTUAL_PATHS_OR_EXPLICIT_EMPTY>`/u);
@@ -159,7 +167,7 @@ test("developer handoff separates repo-local and Store planning from code author
   assert.match(handoff, /ни равенство, ни неравенство не является условием приёмки/u);
   assert.doesNotMatch(
     handoff,
-    /sdd-credit-calculator-(?:stage-[12]-example|product-meta-example)/u,
+    /sdd-credit-calculator-(?:stage-[12]-example|product-meta-example)/u
   );
 });
 
@@ -175,7 +183,7 @@ test("manual R3 keeps the agreed reset and year-term behavior planning-only", as
   const [readme, design, agents] = await Promise.all([
     read("README.md"),
     read("DESIGN.md"),
-    read("AGENTS.md"),
+    read("AGENTS.md")
   ]);
   for (const content of [readme, design]) {
     assert.match(content, /3 000 000/u);
@@ -194,21 +202,24 @@ test("manual R3 keeps the agreed reset and year-term behavior planning-only", as
   assert.match(readme, /Apply не выполняется/u);
   assert.match(agents, /один запрос и один intent.*историей Git/su);
   assert.match(agents, /не создавайте отдельный intent для каждого урока/u);
-  assert.match(agents, /Apply, правки приложения\/runtime-тестов, закрытие tasks и архивирование Change запрещены/u);
+  assert.match(
+    agents,
+    /Apply, правки приложения\/runtime-тестов, закрытие tasks и архивирование Change запрещены/u
+  );
 });
 
 test("baseline spec stays 3 requirements and 6 scenarios; personal branches are fully prefixed", async () => {
   const [spec, agents, contributing] = await Promise.all([
     read("openspec/specs/credit-calculator/spec.md"),
     read("AGENTS.md"),
-    read("CONTRIBUTING.md"),
+    read("CONTRIBUTING.md")
   ]);
   assert.equal((spec.match(/^### Requirement:/gmu) ?? []).length, 3);
   assert.equal((spec.match(/^#### Scenario:/gmu) ?? []).length, 6);
   for (const doc of [agents, contributing]) {
     assert.doesNotMatch(
       doc,
-      /(?<!course\/(?:your_login|<login>)\/)stage-3-(?:base|reset-years)\b/u,
+      /(?<!course\/(?:your_login|<login>)\/)stage-3-(?:base|reset-years)\b/u
     );
   }
   assert.doesNotMatch(contributing, /stage-3-import-base/u);

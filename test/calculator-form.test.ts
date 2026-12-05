@@ -6,7 +6,11 @@ import { mountCalculator } from "../src/calculator-form.ts";
 
 // The real page markup: renaming a field id or dropping an element fails these tests.
 const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const rubles = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB", maximumFractionDigits: 0 });
+const rubles = new Intl.NumberFormat("ru-RU", {
+  style: "currency",
+  currency: "RUB",
+  maximumFractionDigits: 0
+});
 
 function openCalculator() {
   const window = new Window({
@@ -33,7 +37,10 @@ function openCalculator() {
     inputs,
     errorSummary: byId("error-summary"),
     fieldError: (id: string) => byId(id).textContent,
-    results: () => [byId("monthly-payment"), byId("total-payment"), byId("overpayment")].map((element) => element.textContent),
+    results: () =>
+      [byId("monthly-payment"), byId("total-payment"), byId("overpayment")].map(
+        (element) => element.textContent
+      ),
     submit(values: Partial<Record<keyof typeof inputs, string>>) {
       for (const [name, value] of Object.entries(values) as Array<[keyof typeof inputs, string]>) {
         inputs[name].value = value;
@@ -48,7 +55,10 @@ describe("форма калькулятора на странице index.html",
   it("сразу показывает расчёт по примеру спецификации", () => {
     const calculator = openCalculator();
 
-    assert.deepEqual(calculator.results(), [41_738, 10_017_120, 7_017_120].map((value) => rubles.format(value)));
+    assert.deepEqual(
+      calculator.results(),
+      [41_738, 10_017_120, 7_017_120].map((value) => rubles.format(value))
+    );
     assert.equal(calculator.errorSummary.hidden, true);
     calculator.close();
   });
@@ -70,7 +80,10 @@ describe("форма калькулятора на странице index.html",
     const calculator = openCalculator();
     calculator.submit({ principal: "120000", annualRate: "0", months: "12" });
 
-    assert.deepEqual(calculator.results(), [10_000, 120_000, 0].map((value) => rubles.format(value)));
+    assert.deepEqual(
+      calculator.results(),
+      [10_000, 120_000, 0].map((value) => rubles.format(value))
+    );
     assert.equal(calculator.inputs.annualRate.getAttribute("aria-invalid"), "false");
     calculator.close();
   });
@@ -92,7 +105,10 @@ describe("форма калькулятора на странице index.html",
     assert.match(calculator.errorSummary.textContent ?? "", /Результат слишком велик/);
 
     calculator.submit({ principal: "120000", annualRate: "1e-13", months: "12" });
-    assert.deepEqual(calculator.results(), [10_000, 120_000, 0].map((value) => rubles.format(value)));
+    assert.deepEqual(
+      calculator.results(),
+      [10_000, 120_000, 0].map((value) => rubles.format(value))
+    );
     assert.equal(calculator.errorSummary.hidden, true);
     assert.equal(calculator.errorSummary.textContent, "");
     calculator.close();

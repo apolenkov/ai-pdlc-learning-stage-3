@@ -7,12 +7,15 @@ const root = resolve(import.meta.dirname, "..");
 const read = (path: string) => readFile(resolve(root, path), "utf8");
 
 test("CI and the pre-push hook run the same full check", async () => {
-  const [workflow, hook] = await Promise.all([read(".github/workflows/ci.yml"), read(".githooks/pre-push")]);
+  const [workflow, hook] = await Promise.all([
+    read(".github/workflows/ci.yml"),
+    read(".githooks/pre-push")
+  ]);
 
   assert.match(hook, /^exec npm run check$/mu);
   assert.match(workflow, /^\s+- run: npm run check$/mu);
-  assert.match(workflow, /^on:\n  push:\n    branches: \[main\]\n  pull_request:\n/mu);
-  assert.match(workflow, /^permissions:\n  contents: read$/mu);
+  assert.match(workflow, /^on:\n {2}push:\n {4}branches: \[main\]\n {2}pull_request:\n/mu);
+  assert.match(workflow, /^permissions:\n {2}contents: read$/mu);
   const actions = [...workflow.matchAll(/uses: [\w.-]+\/[\w.-]+@(\S+)/gu)];
   assert.ok(actions.length > 0);
   for (const [, ref] of actions) {

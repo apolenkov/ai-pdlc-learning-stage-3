@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "allowScripts": {
     "esbuild": true
   },
@@ -11,14 +14,17 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4174 --strictPort",
     "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome format --write",
     "test": "tsx --test test/*.test.ts",
     "validate:links": "tsx scripts/check-local-links.ts",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
     "openspec:validate": "openspec validate --all --strict && openspec validate --archived --strict",
-    "check": "npm run typecheck && npm test && npm run validate:links && npm run privacy:scan && npm run openspec:validate && npm run build",
+    "check": "npm run typecheck && npm run lint && npm test && npm run validate:links && npm run privacy:scan && npm run openspec:validate && npm run build",
     "prepare": "if [ -z \"$CI\" ]; then git config core.hooksPath .githooks; fi"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@fission-ai/openspec": "2.3.0",
     "@types/node": "^26.6.5",
     "happy-dom": "^21.0.4",

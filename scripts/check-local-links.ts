@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, resolve } from "node:path";
+import { dirname, extname, isAbsolute, relative, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const ignored = new Set([".git", ".playwright-cli", "dist", "node_modules"]);
@@ -39,7 +39,9 @@ function validateTarget(source: string, rawTarget: string): void {
     : resolve(dirname(source), target);
   const candidate = absolute.endsWith("/") ? resolve(absolute, "index.html") : absolute;
 
-  if (!candidate.startsWith(root) || !statExists(candidate)) {
+  const insideRoot = relative(root, candidate);
+  // A sibling folder such as "<root>-copy" shares the prefix, so compare by relative path.
+  if (insideRoot.startsWith("..") || isAbsolute(insideRoot) || !statExists(candidate)) {
     errors.push(`${source.slice(root.length + 1)} → ${rawTarget}`);
   }
 }
@@ -54,7 +56,10 @@ function statExists(candidate: string): boolean {
 }
 
 for (const file of collect(root).filter((candidate) => checkedExtensions.has(extname(candidate)))) {
-  const content = readFileSync(file, "utf8");
+  const source = readFileSync(file, "utf8");
+  // Shell snippets in fenced blocks are examples, not links.
+  const content =
+    extname(file) === ".md" ? source.replace(/^```[^\n]*\n[\s\S]*?^```/gmu, "") : source;
   const targets = [
     ...content.matchAll(/\[[^\]]*\]\(([^)]+)\)/g),
     ...content.matchAll(/(?:href|src)=["']([^"']+)["']/g)

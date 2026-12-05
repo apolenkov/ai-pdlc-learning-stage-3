@@ -1,4 +1,11 @@
-import { calculateLoan, validateLoanInput, type LoanField, type LoanInput, type LoanInputErrors } from "./calculator.ts";
+import {
+  calculateLoan,
+  validateLoanInput,
+  type LoanField,
+  type LoanInput,
+  type LoanInputErrors,
+  type LoanResult
+} from "./calculator.ts";
 
 const EMPTY_RESULT = "—";
 
@@ -77,11 +84,16 @@ export function mountCalculator(root: ParentNode): void {
       return;
     }
 
-    let result;
+    let result: LoanResult;
     try {
       result = calculateLoan(input);
     } catch (error) {
-      renderError(error instanceof Error ? error.message : "Не удалось рассчитать платёж. Проверьте значения.", focusError);
+      renderError(
+        error instanceof Error
+          ? error.message
+          : "Не удалось рассчитать платёж. Проверьте значения.",
+        focusError
+      );
       return;
     }
     payment.textContent = formatRubles.format(result.monthlyPayment);
