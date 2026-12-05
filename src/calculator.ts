@@ -45,10 +45,7 @@ export function calculateLoan(input: LoanInput): LoanResult {
       : input.principal * (monthlyRate / -Math.expm1(-input.months * Math.log1p(monthlyRate)));
 
   const monthlyPayment = Math.round(rawPayment);
-  // The total is the rounded payment times the term. When rounding down leaves part of the
-  // debt unpaid (100 ₽ at 0% for 3 months is 3 × 33 ₽ = 99 ₽), the last payment covers the
-  // remainder, so the total never falls below the principal and the overpayment is never negative.
-  const totalPayment = Math.max(monthlyPayment * input.months, input.principal);
+  const totalPayment = monthlyPayment * input.months;
   if (!Number.isFinite(monthlyPayment) || !Number.isFinite(totalPayment)) {
     throw new Error(
       "Результат слишком велик для расчёта. Уменьшите сумму, ставку или срок кредита."
