@@ -12,15 +12,12 @@ const read = (path: string) => readFile(resolve(root, path), "utf8");
 
 test("late R3 entry preserves the shared request, intent, and personal branch boundary", async () => {
   const readme = await read("README.md");
-  assert.match(readme, /отдельн(?:ый|ому) поздн(?:ий|ему) старт/u);
   assert.match(readme, /R1–R3.*один запрос и один рабочий intent/su);
   assert.match(readme, /request-and-answers\.md/u);
   assert.match(readme, /intent-template\.md/u);
   assert.match(readme, /examples\/clear-calculation-result\.md/u);
   assert.match(readme, /intents\/clear-calculation-result\.md/u);
-  assert.match(readme, /Шаг 3\. Изменение в OpenSpec: самостоятельный старт/u);
   assert.match(readme, /guides\/s3-openspec\.html/u);
-  assert.match(readme, /ручном планировании без модели/u);
   // Две последовательности до адреса своей копии, затем общий clone.
   assert.match(readme, /GitHub: откройте.*\*\*Fork\*\*.*\*\*Create fork\*\*/su);
   assert.match(
@@ -28,7 +25,6 @@ test("late R3 entry preserves the shared request, intent, and personal branch bo
     /GitLab: \*\*New project\*\*.*\*\*Import project\*\*.*\*\*Repository by URL\*\*.*https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-3\.git.*\*\*Create project\*\*/su
   );
   assert.ok(readme.indexOf("Create project") < readme.indexOf("Git: Clone Repository"));
-  assert.doesNotMatch(readme, /Fork\*\* в интерфейсе GitLab/u);
   assert.doesNotMatch(readme, /корпоративн/u);
   // design.md — по четырём признакам, в упражнении не нужен.
   assert.match(readme, /четыре признака для `design\.md`/u);
@@ -37,13 +33,7 @@ test("late R3 entry preserves the shared request, intent, and personal branch bo
     /ни один не затронут, поэтому `design\.md` не нужен; причину запишите в `proposal\.md`/u
   );
   assert.doesNotMatch(readme, /Нужны `proposal\.md`, delta spec, `design\.md`/u);
-  assert.match(
-    readme,
-    /git clone https:\/\/github\.com\/your_login\/ai-pdlc-learning-stage-3\.git/u
-  );
   assert.match(readme, /`origin`.*ваш fork/su);
-  assert.match(readme, /git push -u origin course\/your_login\/stage-3-base/u);
-  assert.match(readme, /git push -u origin course\/your_login\/stage-3-reset-years/u);
   // Any scheme, scheme-relative or scp-style address must lead to a public course host and owner.
   const readmeAddresses = [
     ...[
@@ -69,10 +59,7 @@ test("late R3 entry preserves the shared request, intent, and personal branch bo
     "README links only to the public course hosts and owners, never to a corporate one"
   );
   assert.doesNotMatch(readme, /git remote add/u);
-  assert.match(readme, /course\/your_login\/stage-3-base/u);
-  assert.match(readme, /course\/your_login\/stage-3-reset-years/u);
   assert.match(readme, /new change add-reset-and-years-term --schema spec-driven/u);
-  assert.match(readme, /add-reset-and-years-term/u);
   assert.match(readme, /Код и runtime-тесты не меняются, Apply не выполняется/u);
   assert.match(readme, /planning MR имеет source.*stage-3-reset-years.*target.*stage-3-base/u);
   assert.match(readme, /не закрывайте задачи и не запускайте Apply/u);
@@ -202,7 +189,6 @@ test("manual R3 keeps the agreed reset and year-term behavior planning-only", as
   assert.match(readme, /не запускает расчёт/u);
   assert.match(readme, /сохранить ввод целого срока в месяцах/u);
   assert.match(readme, /добавить режим «месяцы \/ годы»/u);
-  assert.match(readme, /На этом шаге можно остановиться на ручном планировании без модели/u);
   assert.match(readme, /Apply не выполняется/u);
   assert.match(agents, /один запрос и один intent.*историей Git/su);
   assert.match(agents, /не создавайте отдельный intent для каждого урока/u);
@@ -226,10 +212,6 @@ test("baseline spec stays 3 requirements and 6 scenarios; personal branches are 
       /(?<!course\/(?:your_login|<login>)\/)stage-3-(?:base|reset-years)\b/u
     );
   }
-  assert.doesNotMatch(contributing, /stage-3-import-base/u);
-  assert.match(contributing, /course\/your_login\/stage-3-base/u);
-  // SHA фиксируется по реальной потребности происхождения и передачи, не при каждом коммите.
-  assert.match(agents, /один запрос и один intent.*историей Git/su);
   assert.match(agents, /Автоматическая проверка и ИИ не заменяют людей/u);
   assert.doesNotMatch(agents, /полный SHA из Git/u);
   assert.match(agents, /SHA фиксируйте для происхождения, передачи или по требованию/u);

@@ -23,7 +23,7 @@
     "privacy:scan": "tsx scripts/privacy-scan.ts",
     "openspec:validate": "openspec validate --all --strict && openspec validate --archived --strict",
     "check": "npm run typecheck && npm run lint && npm test && npm run validate:links && npm run privacy:scan && npm run openspec:validate && npm run build",
-    "prepare": "if [ -z \"$CI\" ]; then git config core.hooksPath .githooks; fi"
+    "prepare": "node scripts/install-hooks.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

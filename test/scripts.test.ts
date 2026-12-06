@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 import { findBrokenLinks } from "../scripts/check-local-links.ts";
+import { installHooks } from "../scripts/install-hooks.ts";
 import { findPrivacyIssues } from "../scripts/privacy-scan.ts";
 import { gitEnvironment } from "../scripts/repository-files.ts";
 
@@ -244,5 +245,74 @@ describe("local link check", () => {
     await writeTree(sibling, { "file.md": "# Outside" });
     await writeTree(root, { "README.md": `[out](../${basename(sibling)}/file.md)` });
     assert.deepEqual(findBrokenLinks(root), [`README.md → ../${basename(sibling)}/file.md`]);
+  });
+});
+
+describe("installHooks", () => {
+  // The developer's own git configuration and the CI variable of a runner must not leak in.
+  const isolated = {
+    ...gitEnvironment,
+    CI: "",
+    GIT_CONFIG_GLOBAL: devNull,
+    GIT_CONFIG_SYSTEM: devNull
+  };
+  const hooksPath = (root: string) => {
+    try {
+      return execFileSync("git", ["config", "--get", "core.hooksPath"], {
+        cwd: root,
+        env: isolated,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"]
+      }).trim();
+    } catch {
+      return "";
+    }
+  };
+  const repository = async (t: TestContext) => {
+    const root = await fixture(t, {});
+    execFileSync("git", ["init", "-q"], { cwd: root, env: isolated });
+    return root;
+  };
+
+  it("points a fresh checkout at .githooks", async (t) => {
+    const root = await repository(t);
+    assert.equal(installHooks(root, isolated), "installed");
+    assert.equal(hooksPath(root), ".githooks");
+  });
+
+  it("keeps a hooks path the developer already set", async (t) => {
+    const root = await repository(t);
+    execFileSync("git", ["config", "core.hooksPath", "my-hooks"], { cwd: root, env: isolated });
+    assert.equal(installHooks(root, isolated), "kept");
+    assert.equal(hooksPath(root), "my-hooks");
+  });
+
+  it("keeps a hooks path from GIT_CONFIG_GLOBAL in the process environment", async (t) => {
+    const root = await repository(t);
+    const home = await fixture(t, { gitconfig: "[core]\n\thooksPath = global-hooks\n" });
+    const set = { CI: "", GIT_CONFIG_GLOBAL: join(home, "gitconfig"), GIT_CONFIG_SYSTEM: devNull };
+    const before = Object.keys(set).map((name) => [name, process.env[name]] as const);
+    Object.assign(process.env, set);
+    t.after(() => {
+      for (const [name, value] of before) {
+        if (value === undefined) Reflect.deleteProperty(process.env, name);
+        else process.env[name] = value;
+      }
+    });
+    assert.equal(installHooks(root), "kept");
+    assert.equal(hooksPath(root), "");
+  });
+
+  it("does nothing in CI, without .git and inside a larger checkout", async (t) => {
+    const root = await repository(t);
+    assert.equal(installHooks(root, { ...isolated, CI: "true" }), "skipped");
+    assert.equal(hooksPath(root), "");
+
+    const archive = await fixture(t, {});
+    assert.equal(installHooks(archive, isolated), "skipped");
+
+    await writeTree(root, { "project/README.md": "# Project" });
+    assert.equal(installHooks(join(root, "project"), isolated), "skipped");
+    assert.equal(hooksPath(root), "");
   });
 });
