@@ -70,9 +70,14 @@ describe("privacy scan", () => {
   it("allows .env.example in any folder but scans what it contains", async (t) => {
     const root = await fixture(t, {
       ".env.example": `TOKEN=${fake("gh" + "p_")}`,
-      "app/.env.example": "TOKEN="
+      "app/.env.example": "TOKEN=",
+      ".workspace/.env.example": "TOKEN="
     });
-    assert.deepEqual(findPrivacyIssues(root), [".env.example: GitHub-токен"]);
+    // The template exception lifts only the .env rule: .workspace/ stays forbidden.
+    assert.deepEqual(findPrivacyIssues(root).sort(), [
+      ".env.example: GitHub-токен",
+      "запрещённый файл: .workspace/.env.example"
+    ]);
   });
 
   it("in a project kept as a subfolder of a checkout still skips what .gitignore lists", async (t) => {
