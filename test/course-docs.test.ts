@@ -215,7 +215,10 @@ test("baseline spec stays 3 requirements and 6 scenarios; personal branches are 
   assert.match(contributing, /course\/your_login\/stage-3-base/u);
   // SHA фиксируется по реальной потребности происхождения и передачи, не при каждом коммите.
   assert.match(agents, /один запрос и один intent.*историей Git/su);
-  assert.match(agents, /Автор не одобряет свой запрос; ИИ и автоматическая проверка одобрение не заменяют/u);
+  assert.match(
+    agents,
+    /Автор не одобряет свой запрос; ИИ и автоматическая проверка одобрение не заменяют/u
+  );
   assert.doesNotMatch(agents, /полный SHA из Git/u);
   assert.match(agents, /SHA фиксируйте для происхождения, передачи или по требованию/u);
 });
