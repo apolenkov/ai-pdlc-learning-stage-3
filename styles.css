@@ -71,8 +71,8 @@ h1 { margin: 10px 0 18px; font-size: clamp(42px, 6vw, 76px); line-height: .98; l
 
 form, .result { padding: 22px; }
 /* The error text sits outside the label, so it stays out of the field's accessible name. */
-.field { margin-bottom: 18px; font-weight: 760; }
-label { display: block; }
+.field { margin-bottom: 18px; }
+label { display: block; font-weight: 760; }
 input {
   width: 100%;
   margin-top: 8px;

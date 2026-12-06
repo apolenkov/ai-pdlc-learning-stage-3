@@ -137,6 +137,22 @@ describe("форма калькулятора на странице index.html",
     assert.equal(calculator.errorSummary.getAttribute("role"), "alert");
   });
 
+  it("текст ошибки не входит в подпись поля", (t) => {
+    const calculator = openCalculator(t);
+    calculator.submit({ principal: "0", annualRate: "", months: "1.5" });
+
+    for (const [name, errorId, title] of [
+      ["principal", "principal-error", "Сумма кредита, ₽"],
+      ["annualRate", "annual-rate-error", "Ставка, % годовых"],
+      ["months", "months-error", "Срок, месяцев"]
+    ] as const) {
+      assert.ok(calculator.fieldError(errorId), `#${errorId} shows an error`);
+      // A label that wraps the error would read it out as part of the field's name.
+      const label = calculator.inputs[name].closest("label")?.textContent ?? "";
+      assert.equal(label.replace(/\s+/gu, " ").trim(), title);
+    }
+  });
+
   it("дробный срок отклоняется с сообщением у поля", (t) => {
     const calculator = openCalculator(t);
     calculator.submit({ months: "1.5" });

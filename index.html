@@ -34,18 +34,24 @@
         <form id="loan-form" novalidate>
           <p class="error-summary" id="error-summary" role="alert" tabindex="-1" hidden></p>
           <div class="field">
-            <label for="principal">Сумма кредита, ₽</label>
-            <input id="principal" name="principal" type="number" step="any" value="3000000" aria-describedby="principal-error" required />
+            <label>
+              Сумма кредита, ₽
+              <input id="principal" name="principal" type="number" step="any" value="3000000" aria-describedby="principal-error" required />
+            </label>
             <span class="field-error" id="principal-error"></span>
           </div>
           <div class="field">
-            <label for="annual-rate">Ставка, % годовых</label>
-            <input id="annual-rate" name="annualRate" type="number" min="0" step="any" value="16" aria-describedby="annual-rate-error" required />
+            <label>
+              Ставка, % годовых
+              <input id="annual-rate" name="annualRate" type="number" min="0" step="any" value="16" aria-describedby="annual-rate-error" required />
+            </label>
             <span class="field-error" id="annual-rate-error"></span>
           </div>
           <div class="field">
-            <label for="months">Срок, месяцев</label>
-            <input id="months" name="months" type="number" min="1" step="1" value="240" aria-describedby="months-error" required />
+            <label>
+              Срок, месяцев
+              <input id="months" name="months" type="number" min="1" step="1" value="240" aria-describedby="months-error" required />
+            </label>
             <span class="field-error" id="months-error"></span>
           </div>
           <button type="submit">Рассчитать платёж</button>

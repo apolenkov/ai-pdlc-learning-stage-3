@@ -22,7 +22,8 @@ test("the built page calculates, reports an empty rate and sends nothing", async
   const payment = page.locator("#monthly-payment");
   await expect(payment).toHaveText(/^41\s738\s₽$/u);
 
-  const rate = page.getByLabel("Ставка, % годовых");
+  // exact: the error text must stay out of the field's accessible name.
+  const rate = page.getByLabel("Ставка, % годовых", { exact: true });
   const submit = page.getByRole("button", { name: "Рассчитать платёж" });
   await rate.fill("");
   await submit.click();
