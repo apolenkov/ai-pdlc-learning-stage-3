@@ -61,7 +61,7 @@ R1–R3 разбирают один запрос и один рабочий inte
 `git switch -c course/your_login/stage-3-base`
 
 Во встроенном терминале VS Code (**Terminal** → **New Terminal**) установите
-зависимости и проверьте исходное состояние:
+зависимости и проверьте исходное состояние (нужны Node 26 из `.nvmrc` и npm 11):
 
 ```bash
 npm ci
