@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readdirSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 
 const skippedDirectories = new Set([".git", "dist", "node_modules"]);
 
@@ -22,11 +22,11 @@ function walk(directory: string): string[] {
 
 /**
  * Files that can reach a commit: tracked plus untracked but not ignored, so local reports such as
- * coverage/ do not fail the checks. A folder without its own .git (an unpacked archive, even one
- * inside an ignored folder of another checkout) or a machine without git: every file counts.
+ * coverage/ do not fail the checks. This also holds for a project kept as a subfolder of a larger
+ * checkout. Outside git, or in a folder that an enclosing checkout ignores (an unpacked archive in
+ * dist/, for which git lists nothing), every file counts.
  */
 export function listRepositoryFiles(root: string): string[] {
-  if (!existsSync(join(root, ".git"))) return walk(root);
   let listed: string;
   try {
     listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
@@ -38,6 +38,7 @@ export function listRepositoryFiles(root: string): string[] {
   } catch {
     return walk(root);
   }
+  if (listed === "") return walk(root);
   return (
     listed
       .split("\0")

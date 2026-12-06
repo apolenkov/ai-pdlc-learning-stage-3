@@ -75,6 +75,16 @@ describe("privacy scan", () => {
     assert.deepEqual(findPrivacyIssues(root), [".env.example: GitHub-токен"]);
   });
 
+  it("in a project kept as a subfolder of a checkout still skips what .gitignore lists", async (t) => {
+    const root = await fixture(t, {
+      "pkg/.gitignore": ".env\n",
+      "pkg/.env": "LOCAL=1",
+      "pkg/src/a.ts": "await fetch('/x');"
+    });
+    git(root, "init", "--quiet");
+    assert.deepEqual(findPrivacyIssues(join(root, "pkg")), ["src/a.ts: найден сетевой API"]);
+  });
+
   it("scans every file of a folder without its own .git, even inside another checkout", async (t) => {
     const root = await fixture(t, {
       ".gitignore": "dist/\n",
