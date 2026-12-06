@@ -14,7 +14,7 @@ type Workflow = {
   jobs: Record<string, { permissions?: unknown; steps?: Step[] }>;
 };
 
-test("CI runs the pre-push check and a full-history secret scan on pinned actions", async () => {
+test("CI runs the pre-push check, the Chrome test and a full-history secret scan on pinned actions", async () => {
   const [workflowText, hook] = await Promise.all([
     read(".github/workflows/ci.yml"),
     read(".githooks/pre-push")
