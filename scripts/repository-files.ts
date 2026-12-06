@@ -20,42 +20,26 @@ function walk(directory: string): string[] {
   });
 }
 
-/** Runs git in root; throws when git is missing, root is outside a checkout or git exits non-zero. */
-function git(root: string, args: string[]): string {
-  return execFileSync("git", args, {
-    cwd: root,
-    env: gitEnvironment,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"]
-  });
-}
-
-/** A subfolder that the enclosing checkout ignores, such as an unpacked archive in dist/. */
-function ignoredByEnclosingCheckout(root: string): boolean {
-  try {
-    // The checkout's own root is never "ignored", even when every file in it is.
-    if (git(root, ["rev-parse", "--show-prefix"]).trim() === "") return false;
-    // --no-index: a file force-added inside the ignored folder does not change the answer.
-    git(root, ["check-ignore", "--quiet", "--no-index", "."]);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Files that can reach a commit: tracked plus untracked but not ignored, so local reports such as
  * coverage/ do not fail the checks. This also holds for a project kept as a subfolder of a larger
- * checkout. Outside git, or in a subfolder that the enclosing checkout ignores, every file counts.
+ * checkout. Outside git, or when git lists nothing, every file counts: a folder that an enclosing
+ * checkout ignores (an unpacked archive in dist/) would otherwise pass without being read. If git
+ * lists anything, its list is the answer, since files that git ignores cannot reach a commit.
  */
 export function listRepositoryFiles(root: string): string[] {
   let listed: string;
   try {
-    listed = git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
+    listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+      cwd: root,
+      env: gitEnvironment,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"]
+    });
   } catch {
     return walk(root);
   }
-  if (ignoredByEnclosingCheckout(root)) return walk(root);
+  if (listed === "") return walk(root);
   return (
     listed
       .split("\0")

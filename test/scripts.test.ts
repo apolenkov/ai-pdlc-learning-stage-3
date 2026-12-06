@@ -90,27 +90,27 @@ describe("privacy scan", () => {
     assert.deepEqual(findPrivacyIssues(join(root, "pkg")), ["src/a.ts: найден сетевой API"]);
   });
 
-  it("scans every file of a folder that an enclosing checkout ignores", async (t) => {
+  it("scans every file of a folder for which git lists nothing, such as an ignored one", async (t) => {
     const root = await fixture(t, {
       ".gitignore": "dist/\n",
-      "dist/unpacked/README.md": "# Unpacked",
       "dist/unpacked/.env": "LOCAL=1",
       "dist/unpacked/src/a.ts": "await fetch('/x');"
     });
     git(root, "init", "--quiet");
-    // A file force-added inside the ignored folder does not switch the scan back to git's list.
-    git(root, "add", "--force", "dist/unpacked/README.md");
     assert.deepEqual(findPrivacyIssues(join(root, "dist/unpacked")).sort(), [
       "src/a.ts: найден сетевой API",
       "запрещённый файл: .env"
     ]);
   });
 
-  it("finds nothing to scan in a checkout whose files are all ignored", async (t) => {
-    const root = await fixture(t, { ".env": "LOCAL=1" });
+  it("keeps a whitelist .gitignore of a project kept inside a checkout", async (t) => {
+    const root = await fixture(t, {
+      "pkg/.gitignore": "*\n!.gitignore\n!src/\n!src/**\n",
+      "pkg/.env": "LOCAL=1",
+      "pkg/src/a.ts": "await fetch('/x');"
+    });
     git(root, "init", "--quiet");
-    await writeFile(join(root, ".git/info/exclude"), "*\n");
-    assert.deepEqual(findPrivacyIssues(root), []);
+    assert.deepEqual(findPrivacyIssues(join(root, "pkg")), ["src/a.ts: найден сетевой API"]);
   });
 
   it("in a git checkout skips ignored files but scans untracked ones", async (t) => {
