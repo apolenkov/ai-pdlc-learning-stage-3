@@ -61,7 +61,8 @@ scans every commit for secrets.
   `add-payment-summary`: this step's optional AI add-on, with an example on the
   `course/example/stage-3-ai-payment-summary` branch of `ai-pdlc-learning-stage-1`.
   It is not part of this baseline; tests pin today's behaviour, so changing it
-  means changing the spec first.
+  means changing the spec first. The page states the limit next to the calculation
+  rule, as the archived design promises.
 - **No network by construction.** The built page forbids connections through
   its CSP; the privacy scan catches network and storage APIs earlier, in `src/`.
 - **No framework.** One form, three fields and three results; the DOM changes
