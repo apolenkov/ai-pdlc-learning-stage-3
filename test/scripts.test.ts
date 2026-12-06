@@ -24,7 +24,7 @@ async function fixture(
   t: TestContext,
   files: Record<string, string | Uint8Array>
 ): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "stage4-scripts-"));
+  const root = await mkdtemp(join(tmpdir(), "course-scripts-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeTree(root, files);
   return root;

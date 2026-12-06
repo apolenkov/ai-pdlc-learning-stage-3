@@ -101,7 +101,11 @@ describe("calculateLoan: свойства", () => {
     const anyValidLoan = fc.record({
       principal: fc.double({ min: Number.MIN_VALUE, noNaN: true, noDefaultInfinity: true }),
       annualRate: fc.double({ min: 0, noNaN: true, noDefaultInfinity: true }),
-      months: fc.integer({ min: 1, max: 1_000_000 })
+      // The validator takes any whole month count, also above 2^53, where integer arbitraries stop.
+      months: fc.oneof(
+        fc.integer({ min: 1, max: 1_000_000 }),
+        fc.double({ min: 1, noNaN: true, noDefaultInfinity: true }).map(Math.trunc)
+      )
     });
     fc.assert(
       fc.property(anyValidLoan, (input) => {
@@ -130,7 +134,10 @@ describe("calculateLoan: числовая устойчивость", () => {
     assert.equal(calculateLoan({ principal: limit, annualRate: 0, months: 1 }).totalPayment, limit);
     for (const input of [
       { principal: limit + 1, annualRate: 0, months: 1 },
-      { principal: Number.MAX_VALUE, annualRate: 16, months: 240 }
+      { principal: Number.MAX_VALUE, annualRate: 16, months: 240 },
+      // The payment rounds to 0 ₽ and the total is 0, so only the overpayment is out of range.
+      { principal: 4e16, annualRate: 0, months: 1e17 },
+      { principal: 1e20, annualRate: 0, months: 1e21 }
     ]) {
       assert.throws(() => calculateLoan(input), /Результат слишком велик для расчёта до рубля/);
     }
