@@ -25,7 +25,9 @@ function walk(directory: string): string[] {
  * coverage/ do not fail the checks. This also holds for a project kept as a subfolder of a larger
  * checkout. Outside git, or when git lists nothing, every file counts: a folder that an enclosing
  * checkout ignores (an unpacked archive in dist/) would otherwise pass without being read. If git
- * lists anything, its list is the answer, since files that git ignores cannot reach a commit.
+ * lists anything, its list is the answer. An ignored file reaches a commit only through
+ * git add --force, and then git lists it, so one force-added file inside an ignored folder makes
+ * git's list the answer and the rest of that folder is not read.
  */
 export function listRepositoryFiles(root: string): string[] {
   let listed: string;
