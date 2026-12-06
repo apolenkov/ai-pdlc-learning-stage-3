@@ -19,10 +19,11 @@
     "format": "biome format --write",
     "test": "tsx --test test/*.test.ts",
     "test:e2e": "playwright test",
-    "validate:links": "tsx scripts/check-local-links.ts",
+    "validate:links": "lychee --config lychee.toml .",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
+    "secrets:scan": "gitleaks git --redact --no-banner --exit-code 1 .",
     "openspec:validate": "openspec validate --all --strict && openspec validate --archived --strict",
-    "check": "npm run typecheck && npm run lint && npm test && npm run validate:links && npm run privacy:scan && npm run openspec:validate && npm run build",
+    "check": "npm run typecheck && npm run lint && npm test && npm run privacy:scan && npm run openspec:validate && npm run build",
     "prepare": "node scripts/install-hooks.ts"
   },
   "devDependencies": {
