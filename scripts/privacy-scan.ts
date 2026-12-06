@@ -8,7 +8,7 @@ import { listRepositoryFiles } from "./repository-files.ts";
 const sourceExtensions = new Set([".cjs", ".js", ".mjs", ".ts", ".tsx"]);
 
 const forbiddenFiles = [
-  // .env and .env.*, except the committed .env.example template; its contents are still scanned.
+  // .env and .env.*, except the committed .env.example template (gitleaks reads its contents).
   /(^|\/)\.env(?!\.example$)($|\.)/,
   /(^|\/)\.workspace\//,
   /(^|\/)id_(?:rsa|dsa|ecdsa|ed25519)$/,

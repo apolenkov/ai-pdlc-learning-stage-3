@@ -37,7 +37,7 @@ const cleanPage = `<!doctype html>
 <script type="module" src="./src/app.ts"></script>`;
 
 describe("privacy scan", () => {
-  it("passes a clean tree, including binary files", async (t) => {
+  it("passes a clean tree with a binary file in it", async (t) => {
     const root = await fixture(t, {
       "index.html": cleanPage,
       "styles.css": "body { background: url(./bg.svg); }",
