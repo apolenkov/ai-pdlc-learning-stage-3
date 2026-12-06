@@ -29,8 +29,9 @@ npm run check    # what CI and the pre-push hook run
 `npm run check` runs, in order: TypeScript (the app without Node types, the
 tooling separately), Biome lint and format, unit, DOM, build and contract tests,
 the local link check, the privacy scan, OpenSpec validation of current and
-archived changes, and the Vite build. A second CI job scans every commit for
-secrets with gitleaks.
+archived changes, and the Vite build. Two more CI jobs stay out of the hook:
+`npm run test:e2e` opens the built page in Chrome with Playwright, and gitleaks
+scans every commit for secrets.
 
 ## Code tour
 
@@ -41,6 +42,7 @@ secrets with gitleaks.
 | [`test/calculator.test.ts`](test/calculator.test.ts) | Reference payments computed independently and fast-check properties |
 | [`test/calculator-form.test.ts`](test/calculator-form.test.ts) | Form tests on the real `index.html` in happy-dom: field errors, focus, live region, no page reload |
 | [`vite.config.ts`](vite.config.ts) | Content Security Policy of the built page with `connect-src 'none'` |
+| [`e2e/calculator.spec.ts`](e2e/calculator.spec.ts) | Smoke test of the built page in the installed Chrome: a reference payment, an empty-rate error, no request to another origin, and `fetch()` refused by the browser |
 | [`scripts/`](scripts) | The link check and the privacy scan, with fixture tests in [`test/scripts.test.ts`](test/scripts.test.ts) |
 | [`openspec/specs/credit-calculator/spec.md`](openspec/specs/credit-calculator/spec.md) | The baseline: 3 requirements and 6 scenarios, each confirmed by code and tests |
 | [`DESIGN.md`](DESIGN.md) | How the step works and the design decisions in the code |

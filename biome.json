@@ -6,7 +6,9 @@
       "src/**/*.ts",
       "scripts/**/*.ts",
       "test/**/*.ts",
+      "e2e/**/*.ts",
       "vite.config.ts",
+      "playwright.config.ts",
       "*.css",
       "*.json"
     ]

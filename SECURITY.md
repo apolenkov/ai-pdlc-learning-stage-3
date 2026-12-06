@@ -42,7 +42,8 @@ advisory, обычно в течение 72 часов. Срок исправл�
   [vite.config.ts](vite.config.ts). `connect-src 'none'` запрещает любые
   соединения, `default-src 'self'` — чужие скрипты, стили и картинки,
   `form-action 'none'` — отправку формы. [Тест сборки](test/build.test.ts)
-  проверяет политику в итоговом `index.html`. Dev-сервер работает без неё:
+  проверяет политику в итоговом `index.html`, а [смоук-тест в Chrome](e2e/calculator.spec.ts)
+  убеждается, что браузер отклоняет `fetch()` со страницы. Dev-сервер работает без неё:
   горячей перезагрузке нужен WebSocket.
 - `npm run privacy:scan` входит в `npm run check`. Он читает файлы, которые
   может опубликовать коммит: отслеживаемые Git и новые, которые не исключает
@@ -66,7 +67,7 @@ advisory, обычно в течение 72 часов. Срок исправл�
 ## Зависимости
 
 Все зависимости нужны только для разработки: OpenSpec CLI, TypeScript, tsx,
-Vite, Biome, happy-dom, fast-check, yaml и `@types/node`. В собранное
+Vite, Biome, happy-dom, Playwright, fast-check, yaml и `@types/node`. В собранное
 приложение они не попадают, `npm audit --omit=dev` находит 0 уязвимостей.
 Версии закреплены в `package-lock.json`, CI ставит их через `npm ci`.
 Dependabot раз в месяц предлагает обновления actions и инструментов
