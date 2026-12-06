@@ -249,8 +249,13 @@ describe("local link check", () => {
 });
 
 describe("installHooks", () => {
-  // The developer's own git configuration must not leak into these tests.
-  const isolated = { ...gitEnvironment, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_SYSTEM: devNull };
+  // The developer's own git configuration and the CI variable of a runner must not leak in.
+  const isolated = {
+    ...gitEnvironment,
+    CI: "",
+    GIT_CONFIG_GLOBAL: devNull,
+    GIT_CONFIG_SYSTEM: devNull
+  };
   const hooksPath = (root: string) => {
     try {
       return execFileSync("git", ["config", "--get", "core.hooksPath"], {
