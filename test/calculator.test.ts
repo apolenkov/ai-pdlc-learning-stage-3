@@ -129,7 +129,7 @@ describe("calculateLoan: числовая устойчивость", () => {
     );
   });
 
-  it("принимает итог до Number.MAX_SAFE_INTEGER и отклоняет больший", () => {
+  it("принимает результат до Number.MAX_SAFE_INTEGER и отклоняет больший (платёж, итог, переплату)", () => {
     const limit = Number.MAX_SAFE_INTEGER;
     assert.equal(calculateLoan({ principal: limit, annualRate: 0, months: 1 }).totalPayment, limit);
     for (const input of [
