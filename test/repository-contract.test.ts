@@ -14,7 +14,7 @@ type Workflow = {
   jobs: Record<string, { permissions?: unknown; steps?: Step[] }>;
 };
 
-test("CI runs the pre-push check, the Chrome test and a full-history secret scan on pinned actions", async () => {
+test("CI runs the pre-push check, the Chrome test, a link check and a full-history secret scan on pinned actions", async () => {
   const [workflowText, hook] = await Promise.all([
     read(".github/workflows/ci.yml"),
     read(".githooks/pre-push")
@@ -38,6 +38,11 @@ test("CI runs the pre-push check, the Chrome test and a full-history secret scan
     (secretScan.steps ?? []).some((step) => step.with?.["fetch-depth"] === 0),
     "the secret scan needs the full history"
   );
+  // npm run check no longer checks links (lychee does, and needs the program): keep its CI job.
+  const linkCheck = Object.values(workflow.jobs).find((job) =>
+    (job.steps ?? []).some((step) => /lychee" --config lychee\.toml\b/u.test(step.run ?? ""))
+  );
+  assert.ok(linkCheck, "CI must check local links and anchors with lychee");
   for (const [name, job] of Object.entries(workflow.jobs)) {
     assert.equal(job.permissions, undefined, `job ${name} must not override permissions`);
   }
