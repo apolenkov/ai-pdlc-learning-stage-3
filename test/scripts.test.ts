@@ -287,11 +287,19 @@ describe("installHooks", () => {
     assert.equal(hooksPath(root), "my-hooks");
   });
 
-  it("keeps a hooks path from the developer's global configuration", async (t) => {
+  it("keeps a hooks path from GIT_CONFIG_GLOBAL in the process environment", async (t) => {
     const root = await repository(t);
     const home = await fixture(t, { gitconfig: "[core]\n\thooksPath = global-hooks\n" });
-    const env = { ...isolated, GIT_CONFIG_GLOBAL: join(home, "gitconfig") };
-    assert.equal(installHooks(root, env), "kept");
+    const set = { CI: "", GIT_CONFIG_GLOBAL: join(home, "gitconfig"), GIT_CONFIG_SYSTEM: devNull };
+    const before = Object.keys(set).map((name) => [name, process.env[name]] as const);
+    Object.assign(process.env, set);
+    t.after(() => {
+      for (const [name, value] of before) {
+        if (value === undefined) Reflect.deleteProperty(process.env, name);
+        else process.env[name] = value;
+      }
+    });
+    assert.equal(installHooks(root), "kept");
     assert.equal(hooksPath(root), "");
   });
 
