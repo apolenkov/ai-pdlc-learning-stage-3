@@ -287,6 +287,14 @@ describe("installHooks", () => {
     assert.equal(hooksPath(root), "my-hooks");
   });
 
+  it("keeps a hooks path from the developer's global configuration", async (t) => {
+    const root = await repository(t);
+    const home = await fixture(t, { gitconfig: "[core]\n\thooksPath = global-hooks\n" });
+    const env = { ...isolated, GIT_CONFIG_GLOBAL: join(home, "gitconfig") };
+    assert.equal(installHooks(root, env), "kept");
+    assert.equal(hooksPath(root), "");
+  });
+
   it("does nothing in CI, without .git and inside a larger checkout", async (t) => {
     const root = await repository(t);
     assert.equal(installHooks(root, { ...isolated, CI: "true" }), "skipped");

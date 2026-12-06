@@ -1,19 +1,26 @@
 import { execFileSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { gitEnvironment } from "./repository-files.ts";
+
+// What git sees from npm: without the GIT_* variables a hook exports to pick a repository, but
+// with GIT_CONFIG_*, which carry the developer's own configuration.
+const defaultEnvironment = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([name]) => !name.startsWith("GIT_") || name.startsWith("GIT_CONFIG_")
+  )
+);
 
 const hooksDirectory = ".githooks";
 const hooksKey = "core.hooksPath";
 
 /**
- * Points this checkout at the repository's hooks (the pre-push check) once, from `npm ci`. It never
- * fails the install: CI, a missing git, an unpacked archive without .git and a project inside a
+ * Points this checkout at the repository's hooks (the pre-push check) once, from `npm ci`. On the
+ * Node that engines requires it never fails the install: CI, a missing git, an unpacked archive without .git and a project inside a
  * larger checkout are left alone, and a hooks path the developer set, locally or globally, is kept.
  */
 export function installHooks(
   root: string,
-  env: NodeJS.ProcessEnv = gitEnvironment
+  env: NodeJS.ProcessEnv = defaultEnvironment
 ): "installed" | "kept" | "skipped" {
   if (env.CI) return "skipped";
   const git = (...args: string[]) =>
