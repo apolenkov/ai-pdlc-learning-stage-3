@@ -77,8 +77,9 @@ export function findPrivacyIssues(root: string): string[] {
 
   for (const file of listRepositoryFiles(root)) {
     const name = relative(root, file).split(sep).join("/");
-    // .env.example is allowed as a file, but its contents are still scanned for secrets.
-    if (name !== ".env.example" && forbiddenFiles.some((pattern) => pattern.test(name))) {
+    // .env.example, in any folder, is allowed as a file, but its contents are still scanned.
+    const envTemplate = name === ".env.example" || name.endsWith("/.env.example");
+    if (!envTemplate && forbiddenFiles.some((pattern) => pattern.test(name))) {
       errors.push(`запрещённый файл: ${name}`);
     }
     // Binary files are read as text too: a secret pasted into any file must not slip through.

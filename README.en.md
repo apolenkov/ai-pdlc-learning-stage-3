@@ -55,9 +55,11 @@ secrets with gitleaks.
   up to half a ruble per month, and at 0% the overpayment can go negative: 100 RUB
   for 3 months gives 33 RUB a month, 99 RUB in total and −1 RUB. The accepted spec
   only defines the payment's rounding, and the archived design records the
-  choice. Totals from the unrounded payment are a separate course change
-  (`add-payment-summary` in step 1), not part of this baseline; tests pin
-  today's behaviour, so changing it means changing the spec first.
+  choice. Totals from the unrounded payment come from a separate course change,
+  `add-payment-summary`: this step's optional AI add-on, with an example on the
+  `course/example/stage-3-ai-payment-summary` branch of `ai-pdlc-learning-stage-1`.
+  It is not part of this baseline; tests pin today's behaviour, so changing it
+  means changing the spec first.
 - **No network by construction.** The built page forbids connections through
   its CSP; the privacy scan catches network and storage APIs earlier, in `src/`.
 - **No framework.** One form, three fields and three results; the DOM changes

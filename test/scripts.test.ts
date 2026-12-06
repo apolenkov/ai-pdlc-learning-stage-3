@@ -67,9 +67,25 @@ describe("privacy scan", () => {
     ]);
   });
 
-  it("allows .env.example as a file but scans what it contains", async (t) => {
-    const root = await fixture(t, { ".env.example": `TOKEN=${fake("gh" + "p_")}` });
+  it("allows .env.example in any folder but scans what it contains", async (t) => {
+    const root = await fixture(t, {
+      ".env.example": `TOKEN=${fake("gh" + "p_")}`,
+      "app/.env.example": "TOKEN="
+    });
     assert.deepEqual(findPrivacyIssues(root), [".env.example: GitHub-токен"]);
+  });
+
+  it("scans every file of a folder without its own .git, even inside another checkout", async (t) => {
+    const root = await fixture(t, {
+      ".gitignore": "dist/\n",
+      "dist/unpacked/.env": "LOCAL=1",
+      "dist/unpacked/src/a.ts": "await fetch('/x');"
+    });
+    git(root, "init", "--quiet");
+    assert.deepEqual(findPrivacyIssues(join(root, "dist/unpacked")).sort(), [
+      "src/a.ts: найден сетевой API",
+      "запрещённый файл: .env"
+    ]);
   });
 
   it("in a git checkout skips ignored files but scans untracked ones", async (t) => {
