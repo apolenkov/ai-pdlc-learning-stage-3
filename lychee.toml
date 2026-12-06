@@ -1,5 +1,6 @@
 # Local links and anchors only: no network. CI runs this same file (the links job).
-# Run: npm run validate:links (needs lychee: brew install lychee).
+# Run: npm run validate:links (needs lychee: brew install lychee). Both pass --root-dir with
+# the repository path, which must be absolute, so /README.md means the file at the root.
 offline = true
 # .github/, .gitlab/ and .agents/ hold templates and skills with links too.
 hidden = true
