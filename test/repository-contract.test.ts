@@ -28,6 +28,7 @@ test("CI runs the pre-push check and a full-history secret scan on pinned action
   assert.ok("pull_request" in workflow.on, "CI must run on every pull request");
   assert.deepEqual(workflow.permissions, { contents: "read" });
   assert.ok(runs.includes("npm run check"), "CI must run the same npm run check as pre-push");
+  assert.ok(runs.includes("npm run test:e2e"), "CI must test the built page in Chrome");
   // The gitleaks job itself checks out the full history; no job widens the read-only token.
   const secretScan = Object.values(workflow.jobs).find((job) =>
     (job.steps ?? []).some((step) => /\bgitleaks" git\b/u.test(step.run ?? ""))

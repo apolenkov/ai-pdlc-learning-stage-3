@@ -93,5 +93,8 @@ another model where possible. None of these files is product code or a requireme
 
 The author sets the tasks and the acceptance criteria. AI agents (Claude Code
 and Devin) prepared many of the changes; commits record them with
-`Co-Authored-By` lines. Each change is reviewed in a fresh context before it
-is merged, and `npm run check` gates every push.
+`Co-Authored-By` lines. Each change is reviewed in a fresh context, by a model
+other than its author, before it is merged, and `npm run check` gates every push.
+The review rounds of the hardening are listed in
+[pull request #6](https://github.com/apolenkov/ai-pdlc-learning-stage-3/pull/6);
+the owner's merge is the human approval.
