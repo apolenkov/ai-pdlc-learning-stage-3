@@ -16,4 +16,4 @@ For each finding, give its severity (`blocker`, `major`, `minor`, or `nit`), `fi
 
 ## Project checks
 
-From the root, run `npm ci` and `npm run check`. This covers TypeScript, tests, links, privacy checks, OpenSpec validation, and the application build. CI runs the same command on every pull request and on pushes to `main`.
+From the root, run `npm ci` and `npm run check`. This covers TypeScript, Biome lint and format, tests, links, privacy checks, OpenSpec validation, and the application build. CI runs the same command on every pull request and on pushes to `main`, plus two more jobs: `npm run test:e2e` (the built page in real Chrome) and gitleaks over the full history.

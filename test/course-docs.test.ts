@@ -202,7 +202,7 @@ test("manual R3 keeps the agreed reset and year-term behavior planning-only", as
   assert.match(readme, /не запускает расчёт/u);
   assert.match(readme, /сохранить ввод целого срока в месяцах/u);
   assert.match(readme, /добавить режим «месяцы \/ годы»/u);
-  assert.match(readme, /На этой ступени можно остановиться на ручном планировании без модели/u);
+  assert.match(readme, /На этом шаге можно остановиться на ручном планировании без модели/u);
   assert.match(readme, /Apply не выполняется/u);
   assert.match(agents, /один запрос и один intent.*историей Git/su);
   assert.match(agents, /не создавайте отдельный intent для каждого урока/u);

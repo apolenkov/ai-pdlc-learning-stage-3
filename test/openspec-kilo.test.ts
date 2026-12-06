@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { gitEnvironment } from "../scripts/repository-files.ts";
 
 const AGENT_SKILLS_URL = new URL("../.agents/skills/", import.meta.url);
 const REPO_ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -100,7 +101,7 @@ test("tracked integration tree is exactly the planning subset", async () => {
   const tracked = execFileSync(
     "git",
     ["ls-files", "-z", "--", ".agents", ".kilo", ".kilocode", ".opencode"],
-    { cwd: REPO_ROOT, encoding: "utf8" }
+    { cwd: REPO_ROOT, env: gitEnvironment, encoding: "utf8" }
   )
     .split("\0")
     .filter(Boolean)
