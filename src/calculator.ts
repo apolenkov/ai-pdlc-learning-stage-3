@@ -50,7 +50,8 @@ export function calculateLoan(input: LoanInput): LoanResult {
   const totalPayment = monthlyPayment * input.months;
   const overpayment = wholeRubles(totalPayment - input.principal);
   // Above 2^53 a float64 cannot hold every whole ruble, so the spec's rounding rule cannot hold.
-  // A huge sum over a huge term can round the payment to 0 ₽, so each field is checked.
+  // The payment and the total can stay small while the overpayment does not (a huge sum over a
+  // huge term rounds the payment to 0 ₽ and the overpayment is minus the sum), so each is checked.
   if (![monthlyPayment, totalPayment, overpayment].every(Number.isSafeInteger)) {
     throw new Error(
       "Результат слишком велик для расчёта до рубля. Уменьшите сумму, ставку или срок кредита."
