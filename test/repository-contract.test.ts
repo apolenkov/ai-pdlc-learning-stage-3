@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
@@ -55,4 +55,17 @@ test("security policy points to private vulnerability reporting", async () => {
     await read("SECURITY.md"),
     /https:\/\/github\.com\/apolenkov\/ai-pdlc-learning-stage-3\/security\/advisories\/new/u
   );
+});
+
+test("a Store-only config leaves no local copy of the specs to edit", async (t) => {
+  const config = await read("openspec/config.yaml");
+  if (!/^store:\s*sdd-credit-calculator-product-meta\s*$/mu.test(config))
+    return t.skip("no Store-only config on this branch");
+  for (const dir of ["openspec/specs", "openspec/changes"]) {
+    await assert.rejects(
+      access(resolve(root, dir)),
+      /ENOENT/u,
+      `${dir} must not exist beside a Store-only config`
+    );
+  }
 });
