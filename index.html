@@ -11,8 +11,8 @@
   <body>
     <main class="shell">
       <nav class="topbar" aria-label="Навигация">
-        <a class="back" href="https://apolenkov.github.io/ai-pdlc-learning/guides/s3-openspec.html">← К инструкции ступени 3</a>
-        <span class="stage">Ступень 3</span>
+        <a class="back" href="https://apolenkov.github.io/ai-pdlc-learning/guides/s3-openspec.html">← К инструкции шага 3</a>
+        <span class="stage">Шаг 3</span>
       </nav>
 
       <header class="hero">
@@ -28,40 +28,48 @@
       </header>
 
       <section class="calculator" aria-label="Расчёт платежа">
+        <!-- Проверку ввода делает src/calculator.ts по принятой спецификации: сумма больше нуля,
+             ставка не меньше нуля, срок целый и больше нуля. -->
         <form id="loan-form" novalidate>
           <p class="error-summary" id="error-summary" role="alert" tabindex="-1" hidden></p>
-          <label>
-            Сумма кредита, ₽
-            <input id="principal" name="principal" type="number" min="1" step="1" value="3000000" aria-describedby="principal-error" required />
+          <div class="field">
+            <label>
+              Сумма кредита, ₽
+              <input id="principal" name="principal" type="number" step="any" value="3000000" aria-describedby="principal-error" required />
+            </label>
             <span class="field-error" id="principal-error"></span>
-          </label>
-          <label>
-            Ставка, % годовых
-            <input id="annual-rate" name="annualRate" type="number" min="0" step="0.01" value="16" aria-describedby="annual-rate-error" required />
+          </div>
+          <div class="field">
+            <label>
+              Ставка, % годовых
+              <input id="annual-rate" name="annualRate" type="number" min="0" step="any" value="16" aria-describedby="annual-rate-error" required />
+            </label>
             <span class="field-error" id="annual-rate-error"></span>
-          </label>
-          <label>
-            Срок, месяцев
-            <input id="months" name="months" type="number" min="1" step="1" value="240" aria-describedby="months-error" required />
+          </div>
+          <div class="field">
+            <label>
+              Срок, месяцев
+              <input id="months" name="months" type="number" min="1" step="1" value="240" aria-describedby="months-error" required />
+            </label>
             <span class="field-error" id="months-error"></span>
-          </label>
+          </div>
           <button type="submit">Рассчитать платёж</button>
         </form>
 
-        <output class="result" aria-live="polite">
+        <div class="result" role="status" aria-live="polite">
           <span class="result-label">Ежемесячный платёж</span>
           <strong class="result-main" id="monthly-payment">—</strong>
           <dl>
             <div><dt>Всего выплат</dt><dd id="total-payment">—</dd></div>
             <div><dt>Переплата</dt><dd id="overpayment">—</dd></div>
           </dl>
-        </output>
+        </div>
       </section>
 
       <section class="note">
         <article>
           <h2>Правило расчёта</h2>
-          <p>Аннуитетный платёж считается по месячной ставке. При нулевой ставке сумма делится на срок. Результат округляется до рубля.</p>
+          <p>Аннуитетный платёж считается по месячной ставке. При нулевой ставке сумма делится на срок. Результат округляется до рубля. Итог равен округлённому платежу, умноженному на срок, поэтому он расходится с точным до полрубля за месяц, а переплата может получиться отрицательной: 100 ₽ на 3 месяца без процентов дают платёж 33 ₽, итог 99 ₽ и переплату -1 ₽.</p>
         </article>
         <article>
           <h2>Проверяемый результат</h2>
