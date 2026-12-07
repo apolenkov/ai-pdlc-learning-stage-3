@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { devNull, tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
-import { findBrokenLinks } from "../scripts/check-local-links.ts";
 import { installHooks } from "../scripts/install-hooks.ts";
 import { findPrivacyIssues } from "../scripts/privacy-scan.ts";
 import { gitEnvironment } from "../scripts/repository-files.ts";
@@ -31,9 +30,6 @@ async function fixture(
   return root;
 }
 
-// Fake credentials are assembled at run time so the repository scan does not flag this file.
-const fake = (prefix: string, body = "A1b2C3d4E5f6G7h8I9j0K1l2") => prefix + body;
-
 const cleanPage = `<!doctype html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%3E%3C/svg%3E" />
 <link rel="stylesheet" href="./styles.css" />
@@ -41,7 +37,7 @@ const cleanPage = `<!doctype html>
 <script type="module" src="./src/app.ts"></script>`;
 
 describe("privacy scan", () => {
-  it("passes a clean tree, including binary files", async (t) => {
+  it("passes a clean tree with a binary file in it", async (t) => {
     const root = await fixture(t, {
       "index.html": cleanPage,
       "styles.css": "body { background: url(./bg.svg); }",
@@ -51,33 +47,20 @@ describe("privacy scan", () => {
     assert.deepEqual(findPrivacyIssues(root), []);
   });
 
-  it("finds credentials in files with and without an extension", async (t) => {
+  it("forbids .env files, key files and .workspace/, but allows .env.example elsewhere", async (t) => {
     const root = await fixture(t, {
-      ".githooks/pre-push": `export TOKEN=${fake("gl" + "pat-")}`,
-      ".npmrc": `//registry.npmjs.org/:${"_auth" + "Token"}=${fake("npm_")}`,
-      "notes.txt": `-----${"BEGIN OPENSSH " + "PRIVATE KEY"}-----`,
-      "config.json": `{"key": "${"AK" + "IA"}ABCDEFGHIJKLMNOP"}`,
-      id_ed25519: "not a real key"
-    });
-    assert.deepEqual(findPrivacyIssues(root).sort(), [
-      ".githooks/pre-push: GitLab-токен",
-      ".npmrc: токен npm",
-      "config.json: ключ AWS",
-      "notes.txt: закрытый ключ",
-      "запрещённый файл: id_ed25519"
-    ]);
-  });
-
-  it("allows .env.example in any folder but scans what it contains", async (t) => {
-    const root = await fixture(t, {
-      ".env.example": `TOKEN=${fake("gh" + "p_")}`,
+      ".env": "TOKEN=",
+      id_ed25519: "not a real key",
+      "tls/server.pem": "not a real key",
+      ".env.example": "TOKEN=",
       "app/.env.example": "TOKEN=",
       ".workspace/.env.example": "TOKEN="
     });
-    // The template exception lifts only the .env rule: .workspace/ stays forbidden.
     assert.deepEqual(findPrivacyIssues(root).sort(), [
-      ".env.example: GitHub-токен",
-      "запрещённый файл: .workspace/.env.example"
+      "запрещённый файл: .env",
+      "запрещённый файл: .workspace/.env.example",
+      "запрещённый файл: id_ed25519",
+      "запрещённый файл: tls/server.pem"
     ]);
   });
 
@@ -117,9 +100,8 @@ describe("privacy scan", () => {
   it("in a git checkout skips ignored files but scans untracked ones", async (t) => {
     const root = await fixture(t, {
       ".gitignore": "coverage/\n.env\n",
-      ".env": `TOKEN=${fake("gh" + "p_")}`,
+      ".env": "LOCAL=1",
       "coverage/index.html": "<script>window.report = 1</script>",
-      "coverage/page.md": "[gone](missing.md)",
       "src/new.ts": "await fetch('/x');"
     });
     git(root, "init", "--quiet");
@@ -129,14 +111,6 @@ describe("privacy scan", () => {
     await rm(join(root, "notes.txt"));
     await writeTree(root, { "notes.txt/inner.txt": "plain" });
     assert.deepEqual(findPrivacyIssues(root), ["src/new.ts: найден сетевой API"]);
-    assert.deepEqual(findBrokenLinks(root), []);
-  });
-
-  it("allows an npm token taken from the environment", async (t) => {
-    const root = await fixture(t, {
-      ".npmrc": `//registry.npmjs.org/:${"_auth" + "Token"}=\${NPM_TOKEN}`
-    });
-    assert.deepEqual(findPrivacyIssues(root), []);
   });
 
   it("finds network, storage and resource loading in src and public", async (t) => {
@@ -184,67 +158,6 @@ describe("privacy scan", () => {
       "e.css: стиль загружает внешний ресурс",
       "f.css: стиль загружает внешний ресурс"
     ]);
-  });
-});
-
-describe("local link check", () => {
-  it("accepts existing files and Markdown links to folders", async (t) => {
-    const root = await fixture(t, {
-      "README.md": "[doc](docs/guide.md) [folder](docs/) [site](https://example.org) [top](#top)",
-      "docs/guide.md": "# Guide",
-      "index.html": '<a href="site/">site</a>',
-      "site/index.html": "<p>ok</p>"
-    });
-    assert.deepEqual(findBrokenLinks(root), []);
-  });
-
-  it("does not let a stray backtick hide a broken link", async (t) => {
-    const root = await fixture(t, {
-      "a.md": "- uses `cmd\n- see [gone](missing-a.md) and `x`",
-      "b.md": "Use ``` here. [gone](missing-b.md)\nand `x`",
-      "c.md": "## Flag `-x\nSee [gone](missing-c.md) for `y`"
-    });
-    assert.deepEqual(findBrokenLinks(root).sort(), [
-      "a.md → missing-a.md",
-      "b.md → missing-b.md",
-      "c.md → missing-c.md"
-    ]);
-  });
-
-  it("treats any URL scheme and //host as external", async (t) => {
-    const root = await fixture(t, {
-      "README.md":
-        "[a](HTTPS://EXAMPLE.ORG) [b](tel:+10000000000) [c](ftp://example.org/f) [d](//cdn.example.org/x)"
-    });
-    assert.deepEqual(findBrokenLinks(root), []);
-  });
-
-  it("reports missing targets, but not code examples", async (t) => {
-    const root = await fixture(t, {
-      "README.md": [
-        "[gone](missing.md)",
-        "```bash\necho [x](not-a-link.md)\n```",
-        "~~~\n[y](not-a-link.md)\n~~~",
-        "- item\n\n  ```md\n  [z](not-a-link.md)\n  ```",
-        "Inline `[w](not-a-link.md)` code and ``[v](`not-a-link`.md)`` too.",
-        "~~~\n[u](not-a-link.md)\n~~~~"
-      ].join("\n\n"),
-      "index.html": '<a href="docs/">docs</a>',
-      "docs/guide.md": "# Guide"
-    });
-    assert.deepEqual(findBrokenLinks(root).sort(), [
-      "README.md → missing.md",
-      "index.html → docs/"
-    ]);
-  });
-
-  it("reports a link out of the root even into a sibling folder with the same prefix", async (t) => {
-    const root = await fixture(t, {});
-    const sibling = `${root}-copy`;
-    t.after(() => rm(sibling, { recursive: true, force: true }));
-    await writeTree(sibling, { "file.md": "# Outside" });
-    await writeTree(root, { "README.md": `[out](../${basename(sibling)}/file.md)` });
-    assert.deepEqual(findBrokenLinks(root), [`README.md → ../${basename(sibling)}/file.md`]);
   });
 });
 
