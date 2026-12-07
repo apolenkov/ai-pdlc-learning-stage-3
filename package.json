@@ -21,7 +21,7 @@
     "test:e2e": "playwright test",
     "validate:links": "lychee --config lychee.toml --root-dir \"$PWD\" .",
     "privacy:scan": "tsx scripts/privacy-scan.ts",
-    "secrets:scan": "gitleaks git --redact --no-banner --exit-code 1 .",
+    "secrets:scan": "gitleaks git --redact --no-banner --verbose --exit-code 1 .",
     "openspec:validate": "openspec validate --all --strict && openspec validate --archived --strict",
     "check": "npm run typecheck && npm run lint && npm test && npm run privacy:scan && npm run openspec:validate && npm run build",
     "prepare": "node scripts/install-hooks.ts"
