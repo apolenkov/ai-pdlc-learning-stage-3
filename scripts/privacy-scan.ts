@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { listRepositoryFiles } from "./repository-files.ts";
 
 // A pattern search, not data-flow analysis: an early signal next to the CSP in the built page.
-// Secrets are not searched here: gitleaks does that in CI (and `npm run secrets:scan`).
+// Secrets are not searched here: gitleaks does that in the pre-push hook and in CI.
 const sourceExtensions = new Set([".cjs", ".js", ".mjs", ".ts", ".tsx"]);
 
 const forbiddenFiles = [

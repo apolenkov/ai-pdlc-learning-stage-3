@@ -88,8 +88,8 @@ model-authored change is reviewed by a model from a different family. None of th
 The author sets the tasks and the acceptance criteria. AI agents (Claude Code
 and Devin) prepared many of the changes; commits record them with
 `Co-Authored-By` lines. The rule is that each change is reviewed in a fresh context
-before it is merged (see `REVIEW.md`). The pre-push hook runs
-`npm run check`, and CI repeats it on every pull request. The review of the CI and
+before it is merged (see `REVIEW.md`). The pre-push hook scans for secrets
+with gitleaks when it is installed and runs `npm run check`; CI repeats both on every pull request. The review of the CI and
 hardening changes is described in
 [pull request #6](https://github.com/apolenkov/ai-pdlc-learning-stage-3/pull/6).
 The merge into `main` is the owner's decision.
