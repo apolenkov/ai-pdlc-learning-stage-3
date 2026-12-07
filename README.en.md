@@ -80,15 +80,15 @@ The course teaches working with an AI assistant, so some files address one on
 purpose. `AGENTS.md` holds the rules for the learner's assistant on this step;
 `.agents/skills/` holds the OpenSpec skills that `openspec update` generates.
 `REVIEW.md` sets the review rules the author uses across repositories: the
-reviewer is never the author of the change and works in a fresh context, by
-another model where possible. None of these files is product code or a requirement.
+reviewer is never the author of the change and works in a fresh context, and a
+model-authored change is reviewed by a model from a different family. None of these files is product code or a requirement.
 
 ## How it was made
 
 The author sets the tasks and the acceptance criteria. AI agents (Claude Code
 and Devin) prepared many of the changes; commits record them with
 `Co-Authored-By` lines. The rule is that each change is reviewed in a fresh context
-before it is merged (by another model where possible). The pre-push hook runs
+before it is merged (see `REVIEW.md`). The pre-push hook runs
 `npm run check`, and CI repeats it on every pull request. The review of the CI and
 hardening changes is described in
 [pull request #6](https://github.com/apolenkov/ai-pdlc-learning-stage-3/pull/6).
