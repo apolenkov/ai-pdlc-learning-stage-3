@@ -68,8 +68,9 @@ advisory, обычно в течение 72 часов. Срок исправл�
 - Секреты ловит gitleaks в CI, то есть после push: хук pre-push их больше не ищет.
   Правила gitleaks по умолчанию находят токены GitHub, GitLab, AWS и npm и закрытый
   ключ целиком. Они не находят `Authorization: Bearer ...` в YAML и TypeScript,
-  `_authToken` из `.npmrc` в старом формате с UUID, ключ OpenAI `sk-proj-...` без метки и одиночную строку
-  `BEGIN ... PRIVATE KEY`. Секрет, который успел уйти в push, нужно отозвать.
+  ключ OpenAI `sk-proj-...` без метки и одиночную строку
+  `BEGIN ... PRIVATE KEY`. `_authToken` из `.npmrc` в старом формате с UUID они
+  находят не всегда. Секрет, который успел уйти в push, нужно отозвать.
 
 ## Зависимости
 
