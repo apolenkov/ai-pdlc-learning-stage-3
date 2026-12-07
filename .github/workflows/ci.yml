@@ -2,8 +2,9 @@ name: CI
 
 # The same `npm run check` as the pre-push hook: types, Biome, unit, DOM and build
 # tests, privacy scan, OpenSpec validation and the Vite build.
-# Three more jobs stay out of the hook: the built page in the runner's Chrome (Playwright),
-# lychee for local links and anchors, and gitleaks over every commit.
+# Three more jobs: the built page in the runner's Chrome (Playwright), lychee for local links
+# and anchors, and gitleaks over every commit. The hook runs only the last one, and only when
+# gitleaks 8.19 or newer is installed.
 on:
   push:
     branches: [main]
