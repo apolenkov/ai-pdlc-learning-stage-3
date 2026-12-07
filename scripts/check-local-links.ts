@@ -1,69 +1,80 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, resolve } from "node:path";
+import { readFileSync, statSync } from "node:fs";
+import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { listRepositoryFiles } from "./repository-files.ts";
 
-const root = resolve(import.meta.dirname, "..");
-const ignored = new Set([".git", ".playwright-cli", "dist", "node_modules"]);
 const checkedExtensions = new Set([".html", ".md"]);
-const errors: string[] = [];
-
-function collect(directory: string): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    if (ignored.has(entry.name)) return [];
-    const absolute = resolve(directory, entry.name);
-    return entry.isDirectory() ? collect(absolute) : [absolute];
-  });
-}
 
 function localTarget(rawTarget: string): string | undefined {
   const target = rawTarget.trim().replace(/^<|>$/g, "");
-  if (
-    target === "" ||
-    target.startsWith("#") ||
-    target.startsWith("http://") ||
-    target.startsWith("https://") ||
-    target.startsWith("mailto:") ||
-    target.startsWith("data:") ||
-    target.startsWith("javascript:")
-  ) {
+  // Any URL scheme (https:, mailto:, tel:, ...) or a protocol-relative //host is not a local file.
+  if (target === "" || target.startsWith("#") || /^(?:[a-z][a-z\d+.-]*:|\/\/)/iu.test(target)) {
     return undefined;
   }
   return target.split(/[?#]/, 1)[0];
 }
 
-function validateTarget(source: string, rawTarget: string): void {
-  const target = localTarget(rawTarget);
-  if (!target) return;
-
-  const absolute = target.startsWith("/")
-    ? resolve(root, target.slice(1))
-    : resolve(dirname(source), target);
-  const candidate = absolute.endsWith("/") ? resolve(absolute, "index.html") : absolute;
-
-  if (!candidate.startsWith(root) || !statExists(candidate)) {
-    errors.push(`${source.slice(root.length + 1)} → ${rawTarget}`);
-  }
-}
-
-function statExists(candidate: string): boolean {
+/**
+ * GitHub renders a link to a folder from Markdown, so a folder is a valid target there;
+ * a static HTML page needs the folder's index.html.
+ */
+function targetExists(candidate: string, allowFolder: boolean): boolean {
   try {
     const stats = statSync(candidate);
-    return stats.isFile() || (stats.isDirectory() && statExists(resolve(candidate, "index.html")));
+    if (stats.isFile()) return true;
+    return (
+      stats.isDirectory() && (allowFolder || targetExists(resolve(candidate, "index.html"), false))
+    );
   } catch {
     return false;
   }
 }
 
-for (const file of collect(root).filter((candidate) => checkedExtensions.has(extname(candidate)))) {
-  const content = readFileSync(file, "utf8");
-  const targets = [
-    ...content.matchAll(/\[[^\]]*\]\(([^)]+)\)/g),
-    ...content.matchAll(/(?:href|src)=["']([^"']+)["']/g)
-  ];
-  for (const match of targets) validateTarget(file, match[1]);
+/** Every broken local link as "file → target"; an empty list means all links resolve. */
+export function findBrokenLinks(root: string): string[] {
+  const errors: string[] = [];
+  for (const file of listRepositoryFiles(root).filter((candidate) =>
+    checkedExtensions.has(extname(candidate))
+  )) {
+    const isMarkdown = extname(file) === ".md";
+    const source = readFileSync(file, "utf8");
+    // Code is an example, not a link: fenced blocks (``` or ~~~, the closing fence may be longer)
+    // and inline spans on one line with any number of backticks. A stray backtick does not hide
+    // the rest of the text. Indented code blocks and inline spans across lines are not stripped;
+    // put such link examples in a fenced block.
+    const content = isMarkdown
+      ? source
+          .replace(/^[ \t]*((`|~)\2{2,})[^\n]*\n[\s\S]*?^[ \t]*\1\2*[ \t]*$/gmu, "")
+          .replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/gu, "")
+      : source;
+    const targets = [
+      ...content.matchAll(/\[[^\]]*\]\(([^)]+)\)/g),
+      ...content.matchAll(/(?:href|src)=["']([^"']+)["']/g)
+    ];
+    for (const [, rawTarget = ""] of targets) {
+      const target = localTarget(rawTarget);
+      if (!target) continue;
+      const candidate = target.startsWith("/")
+        ? resolve(root, target.slice(1))
+        : resolve(dirname(file), target);
+      const insideRoot = relative(root, candidate);
+      // A sibling folder such as "<root>-copy" shares the prefix, so compare by relative path.
+      if (
+        insideRoot.startsWith("..") ||
+        isAbsolute(insideRoot) ||
+        !targetExists(candidate, isMarkdown)
+      ) {
+        errors.push(`${relative(root, file).split(sep).join("/")} → ${rawTarget}`);
+      }
+    }
+  }
+  return errors;
 }
 
-if (errors.length > 0) {
-  throw new Error(`Найдены несуществующие локальные ссылки:\n- ${errors.join("\n- ")}`);
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const errors = findBrokenLinks(resolve(import.meta.dirname, ".."));
+  if (errors.length > 0) {
+    throw new Error(`Найдены несуществующие локальные ссылки:\n- ${errors.join("\n- ")}`);
+  }
+  console.log("Локальные ссылки корректны.");
 }
-
-console.log("Локальные ссылки корректны.");

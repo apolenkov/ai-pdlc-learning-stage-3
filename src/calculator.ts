@@ -10,39 +10,59 @@ export interface LoanResult {
   overpayment: number;
 }
 
-function assertValidInput(input: LoanInput): void {
+export type LoanField = keyof LoanInput;
+export type LoanInputErrors = Partial<Record<LoanField, string>>;
+
+/** One rule set for the form and the calculator: an empty or non-numeric field arrives as NaN. */
+export function validateLoanInput(input: LoanInput): LoanInputErrors {
+  const errors: LoanInputErrors = {};
+
   if (!Number.isFinite(input.principal) || input.principal <= 0) {
-    throw new Error("Сумма кредита должна быть больше нуля.");
+    errors.principal = "Сумма кредита должна быть числом больше нуля.";
   }
 
   if (!Number.isFinite(input.annualRate) || input.annualRate < 0) {
-    throw new Error("Ставка не может быть отрицательной.");
+    errors.annualRate = "Ставка должна быть числом и не может быть отрицательной.";
   }
 
   if (!Number.isInteger(input.months) || input.months <= 0) {
-    throw new Error("Срок должен быть целым числом месяцев больше нуля.");
+    errors.months = "Срок должен быть целым числом месяцев больше нуля.";
   }
+
+  return errors;
 }
 
 export function calculateLoan(input: LoanInput): LoanResult {
-  assertValidInput(input);
+  const [firstError] = Object.values(validateLoanInput(input));
+  if (firstError) {
+    throw new Error(firstError);
+  }
 
   const monthlyRate = input.annualRate / 100 / 12;
+  // expm1/log1p instead of (1 + r) ** n: for a rate near zero 1 + r rounds to 1 and the naive
+  // formula divides by zero, and on long terms the power overflows before the ratio is taken.
   const rawPayment =
     monthlyRate === 0
       ? input.principal / input.months
-      : input.principal *
-        (monthlyRate / -Math.expm1(-input.months * Math.log1p(monthlyRate)));
+      : input.principal * (monthlyRate / -Math.expm1(-input.months * Math.log1p(monthlyRate)));
 
   const monthlyPayment = Math.round(rawPayment);
   const totalPayment = monthlyPayment * input.months;
-  if (!Number.isFinite(monthlyPayment) || !Number.isFinite(totalPayment)) {
-    throw new Error("Результат слишком велик для расчёта. Уменьшите сумму, ставку или срок кредита.");
+  const overpayment = wholeRubles(totalPayment - input.principal);
+  // Above 2^53 a float64 cannot hold every whole ruble, so the spec's rounding rule cannot hold.
+  // The payment and the total can stay small while the overpayment does not (a huge sum over a
+  // huge term rounds the payment to 0 ₽ and the overpayment is minus the sum), so each is checked.
+  if (![monthlyPayment, totalPayment, overpayment].every(Number.isSafeInteger)) {
+    throw new Error(
+      "Результат слишком велик для расчёта до рубля. Уменьшите сумму, ставку или срок кредита."
+    );
   }
 
-  return {
-    monthlyPayment,
-    totalPayment,
-    overpayment: totalPayment - input.principal
-  };
+  return { monthlyPayment, totalPayment, overpayment };
+}
+
+/** Rounds to a whole ruble and never returns -0, which would render as "-0 ₽". */
+function wholeRubles(value: number): number {
+  const rubles = Math.round(value);
+  return rubles === 0 ? 0 : rubles;
 }
