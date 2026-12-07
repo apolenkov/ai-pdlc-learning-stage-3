@@ -70,7 +70,9 @@ h1 { margin: 10px 0 18px; font-size: clamp(42px, 6vw, 76px); line-height: .98; l
 }
 
 form, .result { padding: 22px; }
-label { display: block; margin-bottom: 18px; font-weight: 760; }
+/* The error text sits outside the label, so it stays out of the field's accessible name. */
+.field { margin-bottom: 18px; }
+label { display: block; font-weight: 760; }
 input {
   width: 100%;
   margin-top: 8px;
@@ -110,11 +112,11 @@ button:focus-visible { outline: 3px solid #f2c86d; outline-offset: 3px; }
   background: #e5f0eb;
 }
 .result-label { color: #5d6864; font-weight: 750; }
-.result-main { margin: 8px 0 28px; color: #28664f; font-size: clamp(38px, 5vw, 66px); font-weight: 900; letter-spacing: -.04em; }
+.result-main { margin: 8px 0 28px; color: #28664f; font-size: clamp(38px, 5vw, 66px); font-weight: 900; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .result dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
 .result dl div { padding: 14px; border-radius: 12px; background: rgb(255 255 255 / .56); }
 dt { color: #64706b; font-size: 13px; }
-dd { margin: 6px 0 0; font-weight: 850; }
+dd { margin: 6px 0 0; font-weight: 850; overflow-wrap: anywhere; }
 
 .note {
   display: grid;
