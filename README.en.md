@@ -73,14 +73,6 @@ scans every commit for secrets.
 - **Install scripts.** `allowScripts` in `package.json` lists the one
   dependency allowed to run install scripts (esbuild); npm 11 reports any other.
 
-## Why some tests read the documentation
-
-In a course repository the README and `AGENTS.md` are the product: learners
-follow them step by step. [`test/course-docs.test.ts`](test/course-docs.test.ts)
-pins the facts the route depends on: branch names, the baseline size, the hosts
-links may point to, the planning-only boundary. An edit that breaks the route
-fails the check. Calculator behaviour is tested separately.
-
 ## Files for AI assistants
 
 The course teaches working with an AI assistant, so some files address one on
