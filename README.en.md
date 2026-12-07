@@ -94,3 +94,5 @@ with gitleaks 8.19 or newer when installed and runs `npm run check`; CI repeats 
 hardening changes is described in
 [pull request #6](https://github.com/apolenkov/ai-pdlc-learning-stage-3/pull/6).
 The merge into `main` is the owner's decision.
+
+History before 2026-11-23, when this repository was created, was transferred from the author's earlier private repository.
