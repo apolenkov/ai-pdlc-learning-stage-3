@@ -6,7 +6,7 @@
 
 Готовый репозиторий с приложением, baseline spec, обращением, шаблоном intent и разобранным примером для самостоятельного старта шага 3. В маршруте курса это обязательный шаг после шага 2 «Проверяем и согласуем» и перед шагом 4.
 
-![Требования к калькулятору и проверка изменения в OpenSpec](docs/media/demo.gif)
+![Калькулятор и OpenSpec](https://github.com/apolenkov/ai-pdlc-learning-stage-3/releases/download/c1338-demo-2026-12-10/ai-pdlc-learning-stage-3-demo.gif)
 
 | | |
 | --- | --- |
