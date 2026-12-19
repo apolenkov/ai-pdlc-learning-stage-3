@@ -1,3 +1,11 @@
+> **Архив: репозиторий перенесён.** Комплект «Шаг 3. Изменение в OpenSpec (поздний старт)» теперь — папка [`stages/stage-3`](https://github.com/apolenkov/ai-pdlc-learning-site/tree/main/stages/stage-3) репозитория курса [ai-pdlc-learning-site](https://github.com/apolenkov/ai-pdlc-learning-site). Здесь правки больше не принимаются.
+>
+> История сохранена целиком: коммиты в новом репозитории те же, с теми же хэшами, поэтому адреса вида `…/tree/<хэш>` и команды из гайдов работают. Как получить комплект отдельным репозиторием (GitHub или GitLab), не делая fork всего репозитория курса, — в [инструкции](https://github.com/apolenkov/ai-pdlc-learning-site/blob/main/stages/README.md#получите-комплект-отдельным-репозиторием).
+>
+> Здесь остаются теги `v1.0.0`, `v1.0.1` и релиз с демонстрационным GIF.
+>
+> **Archived: this repository moved.** The kit "Step 3. A change in OpenSpec (late start)" is now the folder [`stages/stage-3`](https://github.com/apolenkov/ai-pdlc-learning-site/tree/main/stages/stage-3) of the course repository [ai-pdlc-learning-site](https://github.com/apolenkov/ai-pdlc-learning-site). Changes are no longer accepted here. The history is kept as it was: the commits in the new repository are the same, with the same hashes. To use the kit as a repository of its own without forking the whole course repository, see the [instructions](https://github.com/apolenkov/ai-pdlc-learning-site/blob/main/stages/README.md#получите-комплект-отдельным-репозиторием). The tags `v1.0.0` and `v1.0.1` and the release with the demo GIF stay here.
+
 # Шаг 3. Изменение в OpenSpec: самостоятельный старт
 
 > **In English.** Step 3 of AI PDLC Learning, a Russian course on spec-driven work with AI: a TypeScript loan calculator and its OpenSpec baseline. Overview, design decisions and checks: [README.en.md](README.en.md).
@@ -15,72 +23,7 @@
 
 ## 1. Подготовьте отдельный checkout
 
-Здесь уже есть приложение и подтверждённое исходное состояние, но само упражнение меняет только документы. Шаги ниже относятся только к отдельному позднему старту. Он выполняется в браузере и VS Code: fork и MR — в интерфейсе GitHub или GitLab, clone, ветки и коммиты — в VS Code. Точные команды терминала для сверки и восстановления собраны в одном блоке [«Через терминал»](#через-терминал--точные-команды) — не выполняйте оба варианта подряд.
-
-R1–R3 (шаги 1–3 курса) разбирают один запрос и один рабочий intent: ошибка и старый результат, сброс формы, затем ввод срока в годах. Для позднего старта прочитайте [обращение и ответы](request-and-answers.md) — источник фактов упражнения; заполните [общий шаблон](intent-template.md) в `intents/clear-calculation-result.md`, затем сравните формулировку с [предоставленным примером](examples/clear-calculation-result.md). Папка `examples/` показывает возможный разбор, а не задаёт факты и не заменяет рабочий документ. В ученической ветке один файл `intents/clear-calculation-result.md` служит актуальным замыслом для всех R1–R3; уточняйте его и сохраняйте историю в Git. Это даёт людям и модели актуальный общий контекст, а будущий метарепозиторий сможет связать его с кодом и архитектурой.
-
-Учебная цель — вручную подготовить активный Change `add-reset-and-years-term` и отправить его на review как шаг 3 курса после шага 2. На этом шаге можно остановиться на ручном планировании без модели. Код и runtime-тесты не меняются, Apply не выполняется.
-
-Начиная с шага 2 одобрение по текущему diff даёт владелец продукта: он нажимает Approve. Аналитик и техлид оставляют замечания в PR (в GitLab — MR). Архитектора приглашают через @, если изменение затрагивает данные, интеграции, безопасность или производительность, либо при споре; он пишет замечания (и `design.md`), но одобряет по-прежнему владелец продукта. После новых коммитов владелец продукта одобряет последнюю версию заново. Автор не одобряет свой запрос; ИИ и автоматическая проверка одобрение не заменяют.
-
-Условия учебного продукта:
-
-- сохранить ввод целого срока в месяцах;
-- добавить режим «месяцы / годы» без расчёта при переключении;
-- в режиме лет использовать шаг `0,5 года`, default `20 лет` и перевод `0,5 → 6`, `20 → 240` месяцев;
-- reset сохраняет режим, возвращает `3 000 000 ₽`, `16%` и `240 месяцев` либо `20 лет`, очищает ошибки и результаты до «—» и не запускает расчёт.
-
-Действие выполняет ученик в браузере и VS Code.
-
-Получите свою копию репозитория одним из двух способов.
-
-- GitHub: откройте
-  [`ai-pdlc-learning-stage-3`](https://github.com/apolenkov/ai-pdlc-learning-stage-3)
-  → **Fork** → **Create fork**. В своём fork нажмите **Code** и скопируйте
-  HTTPS-адрес.
-- GitLab: **New project** → **Import project** → **Repository by URL**,
-  вставьте
-  `https://github.com/apolenkov/ai-pdlc-learning-stage-3.git`
-  → **Create project**. В созданном проекте нажмите **Code** и скопируйте
-  HTTPS-адрес.
-
-Дальше маршрут общий. Замените `your_login` своим логином; для повтора добавьте
-согласованный суффикс.
-
-В VS Code вызовите **Git: Clone Repository** (палитра команд или кнопка
-**Clone Repository** в **Source Control**), вставьте скопированный HTTPS-адрес
-своей копии и выберите папку учебных проектов. Откройте клонированную папку.
-Эквивалент в терминале: `git clone https://github.com/your_login/ai-pdlc-learning-stage-3.git`
-(вместо этого адреса подставьте адрес своей копии; в GitLab — адрес вашего
-проекта).
-
-Создайте личную неизменяемую base-ветку: нажмите имя текущей ветки в строке
-состояния слева внизу → **Create new branch** → введите
-`course/your_login/stage-3-base`. Ветка создаётся от `main` проверенного
-эталона. Эквивалент:
-`git switch -c course/your_login/stage-3-base`
-
-Во встроенном терминале VS Code (**Terminal** → **New Terminal**) установите
-зависимости и проверьте исходное состояние (нужны Node 26 из `.nvmrc` и npm 11):
-
-```bash
-npm ci
-npm run check
-```
-
-`npm run check` подтверждает только существующее поведение, не будущие reset и
-режим лет.
-
-Тем же действием в строке состояния создайте рабочую ветку Change
-`course/your_login/stage-3-reset-years` — от только что созданной личной base.
-Эквивалент:
-`git switch -c course/your_login/stage-3-reset-years`
-
-Ожидаемый результат: `origin` указывает на ваш fork (в GitLab — на импортированный проект), личная неизменяемая
-base-ветка создана от проверенного эталона, рабочая ветка Change — от неё.
-Второй remote для этого маршрута не нужен. При ошибке остановитесь и сохраните
-исходный exit code и текст: не подставляйте другую `main`, не применяйте
-`force` и не сбрасывайте незнакомые изменения.
+Раздел перенесён в отдельный файл из-за лимита размера README: [README/01-checkout.md](README/01-checkout.md).
 
 ## 2. Сверьте baseline
 
