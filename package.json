@@ -24,6 +24,7 @@
     "copies": "jscpd --config standards/jscpd.json --format typescript --reporters console src scripts test e2e vite.config.ts playwright.config.ts eslint.config.ts prettier.config.ts .dependency-cruiser.ts knip.ts",
     "test": "node --import tsx --test test/*.test.ts",
     "test:unit": "node --import tsx --test test/*.test.ts",
+    "test:coverage": "node --import tsx --test --experimental-test-coverage --test-coverage-lines=96 --test-coverage-branches=93 --test-coverage-functions=98 --test-coverage-include='src/**/*.ts' --test-coverage-exclude='**/*.test.ts' test/*.test.ts",
     "test:e2e": "playwright test",
     "validate:links": "lychee --config lychee.toml --root-dir \"$PWD\" .",
     "privacy:scan": "node --import tsx scripts/privacy-scan.ts",

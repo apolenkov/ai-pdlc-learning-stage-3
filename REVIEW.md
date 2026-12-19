@@ -16,4 +16,4 @@ For each finding, give its severity (`blocker`, `major`, `minor`, or `nit`), `fi
 
 ## Project checks
 
-From the root, run `npm ci` and `npm run check`. This covers TypeScript, ESLint and Prettier, ls-lint and folder structure, dependency layers, unused code, duplicates, tests, privacy checks, OpenSpec validation, and the application build. CI runs the same command on manual dispatch (`gh workflow run ci.yml`), plus three more jobs: `npm run test:e2e` (the built page in real Chrome), lychee (local links and anchors) and gitleaks over the full history.
+From the root, run `npm ci` and `npm run check`. This covers TypeScript, ESLint and Prettier, ls-lint and folder structure, dependency layers, unused code, duplicates, tests, privacy checks, OpenSpec validation, and the application build. CI runs the same command and the coverage thresholds (`npm run test:coverage`) on every pull request. Three more jobs start on manual dispatch (`gh workflow run ci.yml`): `npm run test:e2e` (the built page in real Chrome), lychee (local links and anchors) and gitleaks over the full history.

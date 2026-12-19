@@ -17,6 +17,7 @@ interface Step {
 }
 
 interface Job {
+  if?: string;
   permissions?: unknown;
   steps?: Step[];
 }
@@ -34,11 +35,13 @@ function assertHookScripts(hook: string, scripts: string[]): void {
   );
 }
 
+const BY_HAND_ONLY = "github.event_name == 'workflow_dispatch'";
+
 function assertTriggers(workflow: Workflow): void {
   assert.deepEqual(
     Object.keys(workflow.on),
-    ["workflow_dispatch"],
-    "CI is started by hand, never by a push, a pull request or a schedule",
+    ["pull_request", "workflow_dispatch"],
+    "CI starts on a pull request and by hand, never on a push or a schedule",
   );
   assert.deepEqual(workflow.permissions, { contents: "read" });
 }
@@ -55,9 +58,21 @@ function findJobByRun(workflow: Workflow, pattern: RegExp): Job | undefined {
   );
 }
 
-function assertWorkflowJobs(workflow: Workflow): void {
-  const runs = workflowRuns(workflow);
+function assertLightJob(workflow: Workflow): void {
+  // The only job that runs on a pull request stays short: no browser, no download, no history.
+  const lightJobs = Object.entries(workflow.jobs).filter(([, job]) => job.if === undefined);
+  assert.deepEqual(
+    lightJobs.map(([name]) => name),
+    ["check"],
+  );
+  const runs = (lightJobs[0]?.[1].steps ?? []).flatMap((step) => (step.run ? [step.run] : []));
   assert.ok(runs.includes("npm run check"), "CI must run the same npm run check as pre-push");
+  assert.ok(runs.includes("npm run test:coverage"), "CI must hold the test coverage thresholds");
+}
+
+function assertWorkflowJobs(workflow: Workflow): void {
+  assertLightJob(workflow);
+  const runs = workflowRuns(workflow);
   assert.ok(runs.includes("npm run test:e2e"), "CI must test the built page in Chrome");
   // The gitleaks job itself checks out the full history; no job widens the read-only token.
   const secretScan = findJobByRun(workflow, /\bgitleaks" git\b/u);
@@ -69,6 +84,9 @@ function assertWorkflowJobs(workflow: Workflow): void {
   // npm run check no longer checks links (lychee does, and needs the program): keep its CI job.
   const linkCheck = findJobByRun(workflow, /lychee" --config lychee\.toml\b/u);
   assert.ok(linkCheck, "CI must check local links and anchors with lychee");
+  [findJobByRun(workflow, /npm run test:e2e/u), secretScan, linkCheck].forEach((job) => {
+    assert.equal(job?.if, BY_HAND_ONLY, "the heavy jobs start only by hand");
+  });
 }
 
 function assertPinnedActions(workflow: Workflow, workflowText: string): void {
@@ -96,6 +114,18 @@ test("CI runs the pre-push check, the Chrome test, a link check and a full-histo
   assertTriggers(workflow);
   assertWorkflowJobs(workflow);
   assertPinnedActions(workflow, workflowText);
+});
+
+test("CodeQL analyzes every pull request and can be started by hand, on pinned actions", async () => {
+  const workflowText = await read(".github/workflows/codeql.yml");
+  const workflow = parse(workflowText) as Workflow;
+  assert.deepEqual(Object.keys(workflow.on), ["pull_request", "workflow_dispatch"]);
+  assert.deepEqual(workflow.permissions, { contents: "read" });
+  const steps = Object.values(workflow.jobs).flatMap((job) => job.steps ?? []);
+  assert.ok(steps.some((step) => step.uses?.startsWith("github/codeql-action/analyze@")));
+  steps.forEach((step) => {
+    assert.match(step.uses ?? "", /^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/u);
+  });
 });
 
 test("security policy points to private vulnerability reporting", async () => {

@@ -1,12 +1,14 @@
 name: CI
 
-# The same `npm run check` as the pre-push hook: types, ESLint, Prettier,
-# ls-lint, folder structure, layers, unused, copies, unit, DOM and build tests,
-# privacy scan, OpenSpec validation and the Vite build.
-# Three more jobs: the built page in the runner's Chrome (Playwright), lychee for local links
-# and anchors, and gitleaks over every commit. The hook runs only the last one, and only when
-# gitleaks 8.19 or newer is installed.
+# Every pull request gets the light `check` job: the same `npm run check` as the pre-push hook
+# (types, ESLint, Prettier, ls-lint, folder structure, layers, unused, copies, unit, DOM and
+# build tests, privacy scan, OpenSpec validation and the Vite build) and the test coverage
+# thresholds. It needs no browser, no download and no Git history, so it stays short.
+# Three more jobs start only by hand (`gh workflow run ci.yml`): the built page in the runner's
+# Chrome (Playwright), lychee for local links and anchors, and gitleaks over every commit. The
+# hook runs only the last one, and only when gitleaks 8.19 or newer is installed.
 on:
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -35,9 +37,11 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run check
+      - run: npm run test:coverage
 
   built-page-in-chrome:
     name: npm run test:e2e
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -53,6 +57,7 @@ jobs:
 
   links:
     name: lychee (local links and anchors)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -73,6 +78,7 @@ jobs:
 
   secrets:
     name: gitleaks (full history)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
